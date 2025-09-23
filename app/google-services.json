@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "886505746935",
+    "project_id": "fishingproject-aabc6",
+    "storage_bucket": "fishingproject-aabc6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:886505746935:android:1fe463418b5139f8b8bef2",
+        "android_client_info": {
+          "package_name": "com.flashden.kursachmobilebd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAOMAJ1qqKN2lj6CdAWeIV16-v7OppHA5s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
