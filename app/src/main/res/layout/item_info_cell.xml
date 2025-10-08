@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ======================================================= -->
+<!--     ВОТ ОНО - ГЛАВНОЕ ИСПРАВЛЕНИЕ!                    -->
+<!--     Убрали внешний FrameLayout и настроили LinearLayout  -->
+<!-- ======================================================= -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    app:layout_flexBasisPercent="50%"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="12dp"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+
+    <ImageView
+        android:id="@+id/ivInfoIcon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        app:tint="#B0FFFFFF"
+        tools:src="@drawable/ic_info_humidity" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvInfoTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#B0FFFFFF"
+            android:textSize="14sp"
+            tools:text="Влажность" />
+
+        <TextView
+            android:id="@+id/tvInfoValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@android:color/white"
+            android:textSize="18sp"
+            tools:text="82 %" />
+    </LinearLayout>
+
+</LinearLayout>

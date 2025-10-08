@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <!-- Полупрозрачный светло-серый фон -->
+    <!-- #1A000000 - это черный цвет с 10% непрозрачности, что дает серый оттенок -->
+    <solid android:color="#1A000000" />
+
+    <!-- Очень скругленные углы, чтобы получился "овал" -->
+    <corners android:radius="100dp" />
+
+</shape>

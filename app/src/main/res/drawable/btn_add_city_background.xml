@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Состояние: когда кнопка нажата -->
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <!-- Более темный полупрозрачный фон -->
+            <!-- #33000000 - это черный цвет с 20% непрозрачности -->
+            <solid android:color="#33000000" />
+            <corners android:radius="100dp" />
+        </shape>
+    </item>
+
+    <!-- Состояние по умолчанию (не нажата) -->
+    <item>
+        <!-- Ссылаемся на нашу обычную форму, которую создали в Шаге 1 -->
+        <reference android:drawable="@drawable/btn_add_city_shape" />
+    </item>
+
+</selector>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:showIn="navigation_view">
+
+    <!-- Основная группа пунктов меню -->
+    <group
+        android:id="@+id/group1"
+        android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_profile"
+            android:icon="@drawable/ic_menu_profile"
+            android:title="Мой профиль" />
+        <item
+            android:id="@+id/nav_weather"
+            android:icon="@drawable/ic_menu_weather"
+            android:title="Прогноз погоды" />
+        <item
+            android:id="@+id/nav_fishing"
+            android:icon="@drawable/ic_menu_fishing"
+            android:title="Прогноз клева" />
+        <item
+            android:id="@+id/nav_camera"
+            android:icon="@drawable/ic_menu_camera"
+            android:title="Умная камера" />
+
+        <item
+            android:id="@+id/nav_collection"
+            android:icon="@drawable/ic_menu_collections"
+            android:title="Коллекция" />
+
+        <item
+            android:id="@+id/nav_literature"
+            android:icon="@drawable/ic_menu_literature"
+            android:title="Литература" />
+        <item
+            android:id="@+id/nav_maps"
+            android:icon="@drawable/ic_menu_maps"
+            android:title="Карты" />
+    </group>
+
+    <!-- ======================================================= -->
+    <!--     ИЗМЕНЕННЫЙ БЛОК: Группа для нижнего элемента      -->
+    <!-- ======================================================= -->
+    <!-- Мы создаем вторую группу без заголовка. -->
+    <!-- Это создаст разделитель, но без лишнего отступа сверху. -->
+    <group
+        android:id="@+id/group2"
+        android:checkableBehavior="none">
+        <item
+            android:id="@+id/nav_help"
+            android:icon="@drawable/ic_menu_help"
+            android:title="Возможности" />
+    </group>
+    <!-- ======================================================= -->
+    <!--     КОНЕЦ ИЗМЕНЕНИЙ                                   -->
+    <!-- ======================================================= -->
+
+</menu>

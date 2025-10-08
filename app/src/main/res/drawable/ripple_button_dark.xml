@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ripple - это и есть эффект "волны" -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#40FFFFFF"> <!-- Цвет "волны" при нажатии (полупрозрачный белый) -->
+
+    <!-- Этот item - это то, как выглядит кнопка в обычном состоянии -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#40FFFFFF" /> <!-- Наш обычный фон кнопки -->
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+
+</ripple>

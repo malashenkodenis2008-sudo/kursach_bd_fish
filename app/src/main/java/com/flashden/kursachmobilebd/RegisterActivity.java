@@ -1,78 +1,86 @@
 package com.flashden.kursachmobilebd;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
-import android.text.TextUtils;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.RadioGroup;
-import android.widget.RadioButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class RegisterActivity extends AppCompatActivity {
 
-    private EditText etFirstName, etLastName, etUsername, etEmail, etPassword, etAge;
-    private RadioGroup rgGender;
+    private EditText etUsername;
+    private EditText etRegisterEmail;
+    private EditText etRegisterPassword;
+    private EditText etConfirmPassword;
     private Button btnRegister;
     private TextView tvLoginRedirect;
+
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_register);
+
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+
+        View root = findViewById(R.id.register_root);
+        if (root != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                v.setPadding(v.getPaddingLeft(), topInset, v.getPaddingRight(), bottomInset);
+                return insets;
+            });
+        }
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        etFirstName = findViewById(R.id.etRegisterFirstName);
-        etLastName = findViewById(R.id.etRegisterLastName);
-        etUsername = findViewById(R.id.etRegisterUsername);
-        etEmail = findViewById(R.id.etRegisterEmail);
-        etPassword = findViewById(R.id.etRegisterPassword);
-        rgGender = findViewById(R.id.rgRegisterGender);
-        etAge = findViewById(R.id.etRegisterAge);
+        etUsername = findViewById(R.id.etUsername);
+        etRegisterEmail = findViewById(R.id.etEmail);
+        etRegisterPassword = findViewById(R.id.etPassword);
+        etConfirmPassword = findViewById(R.id.etConfirmPassword);
         btnRegister = findViewById(R.id.btnRegister);
-        tvLoginRedirect = findViewById(R.id.tvLoginRedirect);
+        tvLoginRedirect = findViewById(R.id.tvLoginLink);
 
         btnRegister.setOnClickListener(v -> registerUser());
-
         tvLoginRedirect.setOnClickListener(v -> {
-            Intent intent = new Intent(RegisterActivity.this, LoginActivity.class);
-            startActivity(intent);
+            startActivity(new Intent(RegisterActivity.this, LoginActivity.class));
             finish();
         });
     }
 
     private void registerUser() {
-        final String firstName = etFirstName.getText().toString().trim();
-        final String lastName = etLastName.getText().toString().trim();
-        final String username = etUsername.getText().toString().trim();
-        final String email = etEmail.getText().toString().trim();
-        final String password = etPassword.getText().toString().trim();
-        final String age = etAge.getText().toString().trim();
+        String username = etUsername.getText().toString().trim();
+        String email = etRegisterEmail.getText().toString().trim();
+        String password = etRegisterPassword.getText().toString().trim();
+        String confirmPassword = etConfirmPassword.getText().toString().trim();
 
-        String gender = "";
-        int selectedGenderId = rgGender.getCheckedRadioButtonId();
-        if (selectedGenderId != -1) {
-            RadioButton selectedRadioButton = findViewById(selectedGenderId);
-            gender = selectedRadioButton.getText().toString();
-        }
-        final String finalGender = gender;
-
-        if (TextUtils.isEmpty(firstName) || TextUtils.isEmpty(lastName) || TextUtils.isEmpty(username) ||
-                TextUtils.isEmpty(email) || TextUtils.isEmpty(password) || TextUtils.isEmpty(finalGender) ||
-                TextUtils.isEmpty(age)) {
+        if (username.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
             Toast.makeText(this, "Пожалуйста, заполните все поля", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!password.equals(confirmPassword)) {
+            Toast.makeText(this, "Пароли не совпадают", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -80,40 +88,31 @@ public class RegisterActivity extends AppCompatActivity {
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
-                        saveUserData(user.getUid(), firstName, lastName, username, email, finalGender, age);
+                        if (user != null) {
+                            String uid = user.getUid();
+                            DocumentReference df = db.collection("Users").document(uid);
+                            Map<String, Object> userInfo = new HashMap<>();
+
+                            userInfo.put("username", username);
+                            userInfo.put("email", email);
+
+                            df.set(userInfo).addOnSuccessListener(aVoid -> {
+                                user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
+                                    if (verificationTask.isSuccessful()) {
+                                        Toast.makeText(RegisterActivity.this, "Письмо для подтверждения отправлено.", Toast.LENGTH_LONG).show();
+                                        Intent intent = new Intent(RegisterActivity.this, VerifyEmailActivity.class);
+                                        intent.putExtra("USER_EMAIL", email);
+                                        startActivity(intent);
+                                        finish();
+                                    } else {
+                                        Toast.makeText(RegisterActivity.this, "Не удалось отправить письмо.", Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            }).addOnFailureListener(e -> Toast.makeText(RegisterActivity.this, "Ошибка сохранения данных пользователя.", Toast.LENGTH_SHORT).show());
+                        }
                     } else {
-                        Toast.makeText(RegisterActivity.this, "Ошибка регистрации: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(RegisterActivity.this, "Ошибка регистрации: " + Objects.requireNonNull(task.getException()).getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
-    }
-
-    private void saveUserData(String uid, String firstName, String lastName, String username, String email, String gender, String age) {
-        Map<String, Object> userData = new HashMap<>();
-        userData.put("firstName", firstName);
-        userData.put("lastName", lastName);
-        userData.put("username", username);
-        userData.put("email", email);
-        userData.put("gender", gender);
-        userData.put("age", age);
-
-        db.collection("users").document(uid)
-                .set(userData)
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(RegisterActivity.this, "Регистрация успешна!", Toast.LENGTH_SHORT).show();
-                    navigateToMainActivity();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(RegisterActivity.this, "Ошибка сохранения данных: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    if (mAuth.getCurrentUser() != null) {
-                        mAuth.getCurrentUser().delete();
-                    }
-                });
-    }
-
-    private void navigateToMainActivity() {
-        Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
     }
 }

@@ -1,46 +1,60 @@
 package com.flashden.kursachmobilebd;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
-import android.text.TextUtils;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.QuerySnapshot;
 import java.util.Objects;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private EditText etLoginUsername, etLoginPassword;
+    private EditText etLoginEmail;
+    private EditText etLoginPassword;
     private Button btnLogin;
     private TextView tvRegisterRedirect;
+
     private FirebaseAuth mAuth;
-    private FirebaseFirestore db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_login);
 
-        mAuth = FirebaseAuth.getInstance();
-        db = FirebaseFirestore.getInstance();
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
 
-        etLoginUsername = findViewById(R.id.etLoginUsername);
+        View root = findViewById(R.id.login_root);
+        if (root != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                v.setPadding(v.getPaddingLeft(), topInset, v.getPaddingRight(), bottomInset);
+                return insets;
+            });
+        }
+
+        mAuth = FirebaseAuth.getInstance();
+
+        etLoginEmail = findViewById(R.id.etLoginEmail);
         etLoginPassword = findViewById(R.id.etLoginPassword);
         btnLogin = findViewById(R.id.btnLogin);
-        tvRegisterRedirect = findViewById(R.id.tvRegisterRedirect);
+        tvRegisterRedirect = findViewById(R.id.tvRegisterLink);
 
         btnLogin.setOnClickListener(v -> loginUser());
-
         tvRegisterRedirect.setOnClickListener(v -> {
-            Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
-            startActivity(intent);
+            startActivity(new Intent(LoginActivity.this, RegisterActivity.class));
         });
     }
 
@@ -48,51 +62,42 @@ public class LoginActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser != null) {
-            navigateToMainActivity();
+        if (currentUser != null && currentUser.isEmailVerified()) {
+            startActivity(new Intent(LoginActivity.this, MainActivity.class));
+            finish();
         }
     }
 
     private void loginUser() {
-        final String username = etLoginUsername.getText().toString().trim();
-        final String password = etLoginPassword.getText().toString().trim();
+        String email = etLoginEmail.getText().toString().trim();
+        String password = etLoginPassword.getText().toString().trim();
 
-        if (TextUtils.isEmpty(username) || TextUtils.isEmpty(password)) {
+        if (email.isEmpty() || password.isEmpty()) {
             Toast.makeText(this, "Пожалуйста, заполните все поля", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        db.collection("users")
-                .whereEqualTo("username", username)
-                .get()
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful() && task.getResult() != null && !task.getResult().isEmpty()) {
-                        DocumentSnapshot document = task.getResult().getDocuments().get(0);
-                        final String email = document.getString("email");
-
-                        if (email != null) {
-                            mAuth.signInWithEmailAndPassword(email, password)
-                                    .addOnCompleteListener(authTask -> {
-                                        if (authTask.isSuccessful()) {
-                                            Toast.makeText(LoginActivity.this, "Вход успешен!", Toast.LENGTH_SHORT).show();
-                                            navigateToMainActivity();
-                                        } else {
-                                            Toast.makeText(LoginActivity.this, "Ошибка входа: " + Objects.requireNonNull(authTask.getException()).getMessage(), Toast.LENGTH_LONG).show();
-                                        }
-                                    });
-                        } else {
-                            Toast.makeText(LoginActivity.this, "Данные пользователя некорректны.", Toast.LENGTH_SHORT).show();
+        mAuth.signInWithEmailAndPassword(email, password)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        FirebaseUser user = mAuth.getCurrentUser();
+                        if (user != null) {
+                            if (user.isEmailVerified()) {
+                                Toast.makeText(LoginActivity.this, "Вход выполнен успешно", Toast.LENGTH_SHORT).show();
+                                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                                finish();
+                            } else {
+                                mAuth.signOut();
+                                Toast.makeText(LoginActivity.this, "Пожалуйста, подтвердите вашу почту.", Toast.LENGTH_LONG).show();
+                                Intent intent = new Intent(LoginActivity.this, VerifyEmailActivity.class);
+                                intent.putExtra("USER_EMAIL", email);
+                                startActivity(intent);
+                            }
                         }
                     } else {
-                        Toast.makeText(LoginActivity.this, "Пользователь с таким никнеймом не найден.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(LoginActivity.this, "Ошибка входа: " + Objects.requireNonNull(task.getException()).getMessage(),
+                                Toast.LENGTH_LONG).show();
                     }
                 });
-    }
-
-    private void navigateToMainActivity() {
-        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
     }
 }

@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">KursachMobileBD</string>
+    <string name="app_name">Laker</string>
+    <string name="verify_email_message">Мы отправили письмо для подтверждения на ваш email:\n\n%s\n\nПожалуйста, перейдите по ссылке в письме.</string>
 </resources>

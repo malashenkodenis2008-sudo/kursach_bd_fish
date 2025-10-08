@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="8dp"
+    android:background="@drawable/bg_card"
+    android:paddingBottom="16dp">
+
+    <ImageView
+        android:id="@+id/ivLocationIcon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:src="@drawable/ic_location"
+        app:tint="#CCCCCC"
+        android:contentDescription="Location Icon"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp" />
+
+    <TextView
+        android:id="@+id/tvCityName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="Город"
+        android:textColor="@android:color/white"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toEndOf="@id/ivLocationIcon"
+        app:layout_constraintTop_toTopOf="@id/ivLocationIcon"
+        app:layout_constraintBottom_toBottomOf="@id/ivLocationIcon"
+        android:layout_marginStart="8dp" />
+
+    <TextView
+        android:id="@+id/tvCityTemp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="15°C"
+        android:textColor="@android:color/white"
+        android:textSize="36sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="16dp" />
+
+    <TextView
+        android:id="@+id/tvCityCondition"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Солнечно"
+        android:textColor="#CCCCCC"
+        android:textSize="14sp"
+        app:layout_constraintStart_toStartOf="@id/ivLocationIcon"
+        app:layout_constraintTop_toBottomOf="@id/tvCityName"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/tvCityMinMax"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="17 / 8°C"
+        android:textColor="#CCCCCC"
+        android:textSize="14sp"
+        app:layout_constraintEnd_toEndOf="@id/tvCityTemp"
+        app:layout_constraintTop_toBottomOf="@id/tvCityTemp" />
+
+    <ImageView
+        android:id="@+id/ivWeatherIcon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:src="@drawable/ic_cloudy"
+        app:tint="#FFFFFF" android:contentDescription="Weather Icon"
+        app:layout_constraintEnd_toStartOf="@id/tvCityMinMax"
+        app:layout_constraintTop_toTopOf="@id/tvCityMinMax"
+        app:layout_constraintBottom_toBottomOf="@id/tvCityMinMax"
+        android:layout_marginEnd="8dp"/>
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>

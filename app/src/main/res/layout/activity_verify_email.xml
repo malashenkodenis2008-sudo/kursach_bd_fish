@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/verify_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#2E3341"
+    android:padding="24dp"
+    android:gravity="center">
+
+    <ImageView
+        android:id="@+id/ivIcon"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_centerHorizontal="true"
+        android:src="@drawable/ic_email_verify"
+        app:tint="@android:color/white"/>
+
+    <TextView
+        android:id="@+id/tvVerifyTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/ivIcon"
+        android:layout_marginTop="24dp"
+        android:text="Подтвердите вашу почту"
+        android:textColor="@android:color/white"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:layout_centerHorizontal="true"/>
+
+    <TextView
+        android:id="@+id/tvVerifyMessage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvVerifyTitle"
+        android:layout_marginTop="16dp"
+        android:textAlignment="center"
+        android:textColor="#B0FFFFFF"
+        android:textSize="16sp"
+        android:lineSpacingExtra="4dp"
+        android:text="Мы отправили письмо для подтверждения на ваш email:\n\nemail@example.com\n\nПожалуйста, перейдите по ссылке в письме."/>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnResendEmail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvVerifyMessage"
+        android:layout_marginTop="32dp"
+        android:background="@drawable/ripple_button_dark"
+        android:text="Отправить письмо повторно"
+        android:textColor="@android:color/white"/>
+
+    <TextView
+        android:id="@+id/tvBackToLogin"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="32dp"
+        android:text="Вернуться ко входу"
+        android:textColor="#80FFFFFF" />
+</RelativeLayout>

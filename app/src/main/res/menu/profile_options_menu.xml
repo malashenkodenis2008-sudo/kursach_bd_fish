@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/option_select_photo"
+        android:icon="@drawable/ic_menu_add_photo"
+        android:title="Выбрать фотографию" />
+
+    <!-- Пункт "Поменять почту" был здесь, но мы его удалили -->
+
+    <item
+        android:id="@+id/option_save_to_gallery"
+        android:icon="@drawable/ic_menu_save"
+        android:title="Сохранить в галерею" />
+
+    <item
+        android:id="@+id/option_logout"
+        android:icon="@drawable/ic_menu_logout"
+        android:title="Выйти из аккаунта" />
+
+</menu>
