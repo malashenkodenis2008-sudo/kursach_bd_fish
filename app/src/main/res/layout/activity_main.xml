@@ -9,7 +9,7 @@
     tools:context=".MainActivity"
     tools:openDrawer="start">
 
-    <!-- ВИДЕО ЗДЕСЬ БОЛЬШЕ НЕТ. ФОНА ТОЖЕ НЕТ. -->
+
 
     <include layout="@layout/content_main" />
 

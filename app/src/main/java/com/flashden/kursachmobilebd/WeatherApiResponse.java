@@ -3,7 +3,6 @@ package com.flashden.kursachmobilebd;
 import com.google.gson.annotations.SerializedName;
 import java.util.List;
 
-// Этот класс описывает всю структуру ответа от погодного API
 public class WeatherApiResponse {
 
     public Location location;
@@ -21,11 +20,9 @@ public class WeatherApiResponse {
         public float tempC;
         public Condition condition;
 
-        // =======================================================
-        //     ВОТ ОНО! ЭТО ПОЛЕ, КОТОРОГО НЕ ХВАТАЛО.
-        // =======================================================
+
         @SerializedName("is_day")
-        public int isDay; // 1 - день, 0 - ночь
+        public int isDay;
 
         @SerializedName("wind_kph")
         public float windKph;

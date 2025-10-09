@@ -114,16 +114,13 @@ public class MainActivity extends AppCompatActivity {
             locationsLauncher.launch(intent);
         });
 
-        // =======================================================
-        //     ВОТ ОНО - ГЛАВНОЕ ИСПРАВЛЕНИЕ!
-        // =======================================================
-        // Получаем ширину экрана
+
         DisplayMetrics metrics = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getMetrics(metrics);
-        // Устанавливаем, что область для свайпа - это левая треть экрана
+
         final int edgeSize = metrics.widthPixels / 3;
         try {
-            // Используем рефлексию, чтобы установить наше значение
+
             java.lang.reflect.Field field = DrawerLayout.class.getDeclaredField("mEdgeSize");
             field.setAccessible(true);
             field.setInt(drawerLayout, edgeSize);
@@ -137,9 +134,7 @@ public class MainActivity extends AppCompatActivity {
             if (id == R.id.nav_profile) {
                 startActivity(new Intent(MainActivity.this, ProfileActivity.class));
             } else if (id == R.id.nav_weather) {
-                // Ничего не делаем
-            } else {
-                Toast.makeText(this, "Этот раздел в разработке", Toast.LENGTH_SHORT).show();
+
             }
             drawerLayout.closeDrawer(GravityCompat.START);
             return true;

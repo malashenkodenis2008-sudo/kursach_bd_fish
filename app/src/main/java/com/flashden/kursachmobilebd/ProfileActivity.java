@@ -254,6 +254,22 @@ public class ProfileActivity extends AppCompatActivity {
         options.aspectRatioY = 1;
         options.fixAspectRatio = true;
 
+        // =======================================================
+        //     ВОТ ОНО - ГЛАВНОЕ ИСПРАВЛЕНИЕ!
+        //     Добавляем эти строки для изменения цвета элементов
+        // =======================================================
+        options.activityTitle = "Редактирование"; // Заголовок окна
+        options.activityMenuTextColor = Color.WHITE; // Цвет текста "ОБРЕЗАТЬ"
+        options.toolbarBackButtonColor = Color.WHITE; // Цвет стрелки "назад"
+        // Установим цвет фона, чтобы он соответствовал вашему приложению
+        options.backgroundColor = Color.parseColor("#2E3341");
+        options.toolbarColor = Color.parseColor("#2E3341"); // Цвет тулбара
+        options.toolbarTitleColor = Color.WHITE; // Цвет заголовка
+        // =======================================================
+        //     КОНЕЦ ИСПРАВЛЕНИЙ
+        // =======================================================
+
+
         CropImageContractOptions contractOptions = new CropImageContractOptions(null, options);
         cropImageLauncher.launch(contractOptions);
     }

@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Верхняя часть с температурой -->
+
         <TextView
             android:id="@+id/tvCityName"
             android:layout_width="wrap_content"
@@ -54,9 +54,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:tint="@android:color/white" />
 
-        <!-- ======================================================= -->
-        <!--     ВОТ ОНО - ИСПРАВЛЕНИЕ ЦЕНТРИРОВАНИЯ!              -->
-        <!-- ======================================================= -->
+
         <LinearLayout
             android:id="@+id/main_weather_info_container"
             android:layout_width="0dp"
