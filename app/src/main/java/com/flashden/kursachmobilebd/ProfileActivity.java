@@ -53,15 +53,12 @@ import java.util.Map;
 public class ProfileActivity extends AppCompatActivity {
 
     private static final String COLLECTION_NAME = "aditional_information_for_user";
-
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
     private UserDataManager userDataManager;
-
     private ImageView ivProfileImage;
     private TextView tvProfileName, tvProfileEmail;
     private EditText etProfileUsername, etProfileFirstName, etProfileLastName, etProfileAge, etProfileGender;
-
     private boolean isEditMode = false;
     private MenuItem editMenuItem;
 
@@ -87,30 +84,24 @@ public class ProfileActivity extends AppCompatActivity {
             });
 
 
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_profile);
-
         userDataManager = UserDataManager.getInstance();
-
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setTitle("");
         }
-
         Drawable navIcon = toolbar.getNavigationIcon();
         if (navIcon != null) {
             DrawableCompat.setTint(navIcon, Color.WHITE);
             toolbar.setNavigationIcon(navIcon);
         }
-
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
-
         ivProfileImage = findViewById(R.id.ivProfileImage);
         tvProfileName = findViewById(R.id.tvProfileName);
         tvProfileEmail = findViewById(R.id.tvProfileEmail);
@@ -119,12 +110,10 @@ public class ProfileActivity extends AppCompatActivity {
         etProfileLastName = findViewById(R.id.etProfileLastName);
         etProfileAge = findViewById(R.id.etProfileAge);
         etProfileGender = findViewById(R.id.etProfileGender);
-
         loadUserData();
         setFieldsEditable(false);
     }
 
-    @Override
     protected void onResume() {
         super.onResume();
         displayUserData();
@@ -142,12 +131,10 @@ public class ProfileActivity extends AppCompatActivity {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
             loadLocalProfileImage();
-
             if (userDataManager.username != null) {
                 displayUserData();
                 return;
             }
-
             db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
                 if (userDoc.exists()) {
                     userDataManager.username = userDoc.getString("username");
@@ -170,13 +157,11 @@ public class ProfileActivity extends AppCompatActivity {
         if (user != null) {
             tvProfileEmail.setText(user.getEmail());
         }
-
         etProfileUsername.setText(userDataManager.username);
         etProfileFirstName.setText(userDataManager.firstName);
         etProfileLastName.setText(userDataManager.lastName);
         etProfileAge.setText(userDataManager.age);
         etProfileGender.setText(userDataManager.gender);
-
         if (!TextUtils.isEmpty(userDataManager.firstName)) {
             tvProfileName.setText(userDataManager.firstName);
         } else {
@@ -210,6 +195,8 @@ public class ProfileActivity extends AppCompatActivity {
         additionalInfo.put("lastName", lastName);
         additionalInfo.put("age", age);
         additionalInfo.put("gender", gender);
+
+        additionalInfo.put("email", user.getEmail());
         docRef.set(additionalInfo, SetOptions.merge());
 
         displayUserData();
@@ -218,7 +205,6 @@ public class ProfileActivity extends AppCompatActivity {
     private void saveImageLocally(Uri sourceUri) {
         File outputFile = getLocalProfileImageFile();
         if (outputFile == null) return;
-
         try (InputStream inputStream = getContentResolver().openInputStream(sourceUri)) {
             try (OutputStream outputStream = new FileOutputStream(outputFile)) {
                 byte[] buf = new byte[1024];
@@ -253,23 +239,12 @@ public class ProfileActivity extends AppCompatActivity {
         options.aspectRatioX = 1;
         options.aspectRatioY = 1;
         options.fixAspectRatio = true;
-
-        // =======================================================
-        //     ВОТ ОНО - ГЛАВНОЕ ИСПРАВЛЕНИЕ!
-        //     Добавляем эти строки для изменения цвета элементов
-        // =======================================================
-        options.activityTitle = "Редактирование"; // Заголовок окна
-        options.activityMenuTextColor = Color.WHITE; // Цвет текста "ОБРЕЗАТЬ"
-        options.toolbarBackButtonColor = Color.WHITE; // Цвет стрелки "назад"
-        // Установим цвет фона, чтобы он соответствовал вашему приложению
+        options.activityTitle = "Редактирование";
+        options.activityMenuTextColor = Color.WHITE;
+        options.toolbarBackButtonColor = Color.WHITE;
         options.backgroundColor = Color.parseColor("#2E3341");
-        options.toolbarColor = Color.parseColor("#2E3341"); // Цвет тулбара
-        options.toolbarTitleColor = Color.WHITE; // Цвет заголовка
-        // =======================================================
-        //     КОНЕЦ ИСПРАВЛЕНИЙ
-        // =======================================================
-
-
+        options.toolbarColor = Color.parseColor("#2E3341");
+        options.toolbarTitleColor = Color.WHITE;
         CropImageContractOptions contractOptions = new CropImageContractOptions(null, options);
         cropImageLauncher.launch(contractOptions);
     }
@@ -280,38 +255,31 @@ public class ProfileActivity extends AppCompatActivity {
         etProfileLastName.setEnabled(editable);
         etProfileAge.setEnabled(editable);
         etProfileGender.setEnabled(editable);
-
         if (editMenuItem != null) {
             editMenuItem.setIcon(editable ? R.drawable.ic_profile_save : R.drawable.ic_profile_edit);
-
             if (editMenuItem.getIcon() != null) {
                 DrawableCompat.setTint(editMenuItem.getIcon(), Color.WHITE);
             }
         }
-
         if (editable) {
             etProfileUsername.requestFocus();
         }
     }
 
-    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.profile_menu, menu);
         editMenuItem = menu.findItem(R.id.action_edit);
         MenuItem moreMenuItem = menu.findItem(R.id.action_more);
-
         if (editMenuItem != null && editMenuItem.getIcon() != null) {
             DrawableCompat.setTint(editMenuItem.getIcon(), Color.WHITE);
         }
         if (moreMenuItem != null && moreMenuItem.getIcon() != null) {
             DrawableCompat.setTint(moreMenuItem.getIcon(), Color.WHITE);
         }
-
         return true;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
         if (id == android.R.id.home) {
             if (isEditMode) saveProfileChanges();
@@ -416,7 +384,7 @@ public class ProfileActivity extends AppCompatActivity {
             }
         }
     }
-    private Bitmap getBitmapFromDrawable(@NonNull Drawable drawable) {
+    private Bitmap getBitmapFromDrawable( Drawable drawable) {
         if (drawable instanceof BitmapDrawable) {
             return ((BitmapDrawable) drawable).getBitmap();
         }

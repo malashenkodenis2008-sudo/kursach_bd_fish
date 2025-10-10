@@ -9,7 +9,6 @@
     android:orientation="vertical"
     android:theme="@style/ThemeOverlay.AppCompat.Dark">
 
-    <!-- Контейнер для отступов -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -46,13 +45,10 @@
             tools:text="user@example.com" />
     </LinearLayout>
 
-    <!-- ======================================================= -->
-    <!--     ИЗМЕНЕНИЕ ЗДЕСЬ: ЛИНИЯ СТАЛА БОЛЕЕ БЕЛОЙ            -->
-    <!-- ======================================================= -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="8dp"
-        android:background="#40FFFFFF" /> <!-- Полупрозрачный белый цвет (стал ярче) -->
+        android:background="#40FFFFFF" />
 
 </LinearLayout>

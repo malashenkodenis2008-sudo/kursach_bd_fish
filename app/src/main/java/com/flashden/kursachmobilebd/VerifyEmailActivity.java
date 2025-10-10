@@ -23,7 +23,6 @@ public class VerifyEmailActivity extends AppCompatActivity {
     private Handler handler;
     private Runnable checkEmailVerifiedRunnable;
 
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -31,7 +30,6 @@ public class VerifyEmailActivity extends AppCompatActivity {
 
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
-
         View root = findViewById(R.id.verify_root);
         if (root != null) {
             ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -43,6 +41,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
         }
 
         mAuth = FirebaseAuth.getInstance();
+
         Button btnResendEmail = findViewById(R.id.btnResendEmail);
         TextView tvBackToLogin = findViewById(R.id.tvBackToLogin);
         TextView tvVerifyMessage = findViewById(R.id.tvVerifyMessage);
@@ -65,7 +64,6 @@ public class VerifyEmailActivity extends AppCompatActivity {
     private void startEmailVerificationCheck() {
         handler = new Handler();
         checkEmailVerifiedRunnable = new Runnable() {
-            @Override
             public void run() {
                 FirebaseUser user = mAuth.getCurrentUser();
                 if (user != null) {
@@ -97,7 +95,6 @@ public class VerifyEmailActivity extends AppCompatActivity {
         }
     }
 
-    @Override
     protected void onStop() {
         super.onStop();
         if (handler != null && checkEmailVerifiedRunnable != null) {

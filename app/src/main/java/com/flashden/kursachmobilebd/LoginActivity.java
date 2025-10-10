@@ -26,7 +26,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
 
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -51,14 +50,20 @@ public class LoginActivity extends AppCompatActivity {
         etLoginPassword = findViewById(R.id.etLoginPassword);
         btnLogin = findViewById(R.id.btnLogin);
         tvRegisterRedirect = findViewById(R.id.tvRegisterLink);
+        btnLogin.setOnClickListener(new View.OnClickListener() {
 
-        btnLogin.setOnClickListener(v -> loginUser());
-        tvRegisterRedirect.setOnClickListener(v -> {
-            startActivity(new Intent(LoginActivity.this, RegisterActivity.class));
+            public void onClick(View v) {
+                loginUser();
+            }
+        });
+
+        tvRegisterRedirect.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(LoginActivity.this, RegisterActivity.class));
+            }
         });
     }
 
-    @Override
     protected void onStart() {
         super.onStart();
         FirebaseUser currentUser = mAuth.getCurrentUser();
@@ -95,8 +100,11 @@ public class LoginActivity extends AppCompatActivity {
                             }
                         }
                     } else {
-                        Toast.makeText(LoginActivity.this, "Ошибка входа: " + Objects.requireNonNull(task.getException()).getMessage(),
-                                Toast.LENGTH_LONG).show();
+                        String errorMessage = "Ошибка входа. Проверьте данные.";
+                        if (task.getException() != null) {
+                            errorMessage = "Ошибка входа: " + task.getException().getMessage();
+                        }
+                        Toast.makeText(LoginActivity.this, errorMessage, Toast.LENGTH_LONG).show();
                     }
                 });
     }

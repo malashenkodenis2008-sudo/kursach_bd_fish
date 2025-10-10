@@ -20,39 +20,40 @@ public class HourlyForecastAdapter extends RecyclerView.Adapter<HourlyForecastAd
         this.hourlyData = hourlyData;
     }
 
-    @NonNull
-    @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+
+    public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_hourly_forecast, parent, false);
         return new ViewHolder(view);
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        WeatherApiResponse.Hour hour = hourlyData.get(position);
-        Date date = new Date(hour.timeEpoch * 1000L);
-        SimpleDateFormat sdf = new SimpleDateFormat("HH:00", Locale.getDefault());
+
+    public void onBindViewHolder(ViewHolder holder, int position) {
+
+        WeatherApiResponse.Hour hourData = hourlyData.get(position);
+
+        Date date = new Date(hourData.timeEpoch * 1000L);
+        SimpleDateFormat timeFormat = new SimpleDateFormat("HH:00", Locale.getDefault());
 
         if (position == 0) {
             holder.tvTime.setText("Сейчас");
         } else {
-            holder.tvTime.setText(sdf.format(date));
+            holder.tvTime.setText(timeFormat.format(date));
         }
-        holder.tvTemp.setText(String.format(Locale.getDefault(), "%.0f°", hour.tempC));
 
-        String iconUrl = "https:" + hour.condition.icon;
+        String temperature = String.format(Locale.getDefault(), "%.0f°", hourData.tempC);
+        holder.tvTemp.setText(temperature);
+
+        String iconUrl = "https:" + hourData.condition.icon;
         Glide.with(holder.itemView.getContext()).load(iconUrl).into(holder.ivIcon);
     }
 
-    @Override
     public int getItemCount() {
         return hourlyData != null ? hourlyData.size() : 0;
     }
-
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvTime, tvTemp;
         ImageView ivIcon;
-        public ViewHolder(@NonNull View itemView) {
+        public ViewHolder( View itemView) {
             super(itemView);
             tvTime = itemView.findViewById(R.id.tvHourTime);
             tvTemp = itemView.findViewById(R.id.tvHourTemp);

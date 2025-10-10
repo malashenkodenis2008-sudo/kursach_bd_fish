@@ -9,10 +9,7 @@
     android:fitsSystemWindows="true"
     tools:context=".ProfileActivity">
 
-    <!-- ======================================================= -->
-    <!--     ВОТ ОНО - ГЛАВНОЕ ИСПРАВЛЕНИЕ!                    -->
-    <!--     Увеличили высоту шапки с 300dp до 350dp.          -->
-    <!-- ======================================================= -->
+
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
@@ -114,7 +111,6 @@
                 tools:text="email@example.com"/>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
 
-            <!-- НИКНЕЙМ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -133,7 +129,6 @@
                 tools:text="Deniska"/>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
 
-            <!-- ИМЯ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -153,7 +148,6 @@
                 android:textColorHint="#80FFFFFF"/>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
 
-            <!-- ФАМИЛИЯ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -173,7 +167,6 @@
                 android:textColorHint="#80FFFFFF"/>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
 
-            <!-- ВОЗРАСТ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -194,7 +187,6 @@
                 android:textColorHint="#80FFFFFF"/>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
 
-            <!-- ПОЛ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

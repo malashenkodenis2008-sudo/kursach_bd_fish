@@ -21,17 +21,16 @@ import java.util.Date;
 import java.util.Locale;
 
 public class SunMoonArcView extends View {
-
     private Paint dashedPaint;
     private Path arcPath;
     private RectF arcRect;
-    private Bitmap sunBitmap, moonBitmap;
 
+    private Bitmap sunBitmap, moonBitmap;
     private float iconX, iconY;
     private float progress = 0.0f;
     private boolean isDay = true;
 
-    public SunMoonArcView(Context context, @Nullable AttributeSet attrs) {
+    public SunMoonArcView(Context context, AttributeSet attrs) {
         super(context, attrs);
         init();
     }
@@ -64,17 +63,16 @@ public class SunMoonArcView extends View {
         }
     }
 
-    @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         float padding = 40f;
+
         arcRect.set(padding, padding, w - padding, h + (h - 2 * padding));
         arcPath.reset();
         arcPath.addArc(arcRect, 180, 180);
         updateIconPosition();
     }
 
-    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawPath(arcPath, dashedPaint);
@@ -106,9 +104,9 @@ public class SunMoonArcView extends View {
         updateIconPosition();
         invalidate();
     }
-
     private void updateIconPosition() {
         if (arcRect.width() <= 0) return;
+
         double angle = Math.PI * progress;
         float radiusX = arcRect.width() / 2f;
         float radiusY = arcRect.height() / 2f;
@@ -120,27 +118,25 @@ public class SunMoonArcView extends View {
     }
 
     private long parseTimeToMillis(String timeStr) {
-        // ... Этот метод без изменений ...
         SimpleDateFormat apiFormat = new SimpleDateFormat("hh:mm a", Locale.US);
         try {
-            Date date = apiFormat.parse(timeStr);
+            Date parsedTime = apiFormat.parse(timeStr);
+            if (parsedTime == null) return -1;
+
             Date today = new Date();
-            if (date != null) {
-                date.setYear(today.getYear());
-                date.setMonth(today.getMonth());
-                date.setDate(today.getDate());
-            }
-            return date != null ? date.getTime() : -1;
+            parsedTime.setYear(today.getYear());
+            parsedTime.setMonth(today.getMonth());
+            parsedTime.setDate(today.getDate());
+
+            return parsedTime.getTime();
         } catch (ParseException e) {
             return -1;
         }
     }
 
-    // --- ИЗМЕНЕННЫЙ МЕТОД ---
     public static String formatTo24h(String timeStr) {
-        // Если API прислало null или текст "No ..." (например, "No moonset")
         if (timeStr == null || timeStr.contains("No")) {
-            return "—"; // Возвращаем красивый прочерк
+            return "—";
         }
 
         SimpleDateFormat apiFormat = new SimpleDateFormat("hh:mm a", Locale.US);
@@ -149,7 +145,7 @@ public class SunMoonArcView extends View {
             Date date = apiFormat.parse(timeStr);
             return date != null ? displayFormat.format(date) : "—";
         } catch (ParseException e) {
-            return "—"; // В случае любой другой ошибки тоже возвращаем прочерк
+            return "—";
         }
     }
 }

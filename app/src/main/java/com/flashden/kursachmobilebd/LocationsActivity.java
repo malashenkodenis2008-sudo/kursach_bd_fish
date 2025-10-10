@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,6 @@ import retrofit2.converter.gson.GsonConverterFactory;
 public class LocationsActivity extends AppCompatActivity implements CityAdapter.OnCityClickListener {
 
     private static final String API_KEY = "16371dcec771470799874017252909";
-
     private RecyclerView rvUserCities;
     private Button btnAddCity;
     private ImageButton btnBack;
@@ -46,22 +46,11 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
     private CityAdapter cityAdapter;
     private WeatherService weatherService;
 
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // =======================================================
-        //     ВОТ ОНО - ГЛАВНОЕ ИСПРАВЛЕНИЕ!
-        //     Делаем этот экран тоже "безрамочным".
-        // =======================================================
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-
         setContentView(R.layout.activity_locations);
-
-        // Делаем навигационную панель прозрачной
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
-
-        // Обрабатываем отступы для системных панелей
         View root = findViewById(R.id.locations_root);
         if (root != null) {
             ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -71,25 +60,18 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
                 return insets;
             });
         }
-
-
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
         initApi();
-
         rvUserCities = findViewById(R.id.rvUserCities);
         btnAddCity = findViewById(R.id.btnAddCity);
         btnBack = findViewById(R.id.btnBack);
-
         btnBack.setOnClickListener(v -> finish());
         rvUserCities.setLayoutManager(new LinearLayoutManager(this));
-
         cityAdapter = new CityAdapter(cityList, weatherService, API_KEY, this);
         rvUserCities.setAdapter(cityAdapter);
-
         loadCitiesFromFirebase();
         btnAddCity.setOnClickListener(v -> showAddCityDialog());
-
         setupSwipeToDelete();
     }
 
@@ -100,11 +82,9 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
 
     private void setupSwipeToDelete() {
         ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.RIGHT) {
-            @Override
-            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) { return false; }
+            public boolean onMove( RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder, RecyclerView.ViewHolder target) { return false; }
 
-            @Override
-            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            public void onSwiped( RecyclerView.ViewHolder viewHolder, int direction) {
                 int position = viewHolder.getAdapterPosition();
                 String cityToRemove = cityAdapter.getCityAt(position);
                 cityList.remove(position);
@@ -135,19 +115,14 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
         LayoutInflater inflater = this.getLayoutInflater();
         View dialogView = inflater.inflate(R.layout.dialog_add_city_custom_dark, null);
         builder.setView(dialogView);
-
         final EditText input = dialogView.findViewById(R.id.et_input_city);
         Button btnCancel = dialogView.findViewById(R.id.btn_dialog_cancel);
         Button btnAdd = dialogView.findViewById(R.id.btn_dialog_add);
-
         final AlertDialog dialog = builder.create();
-
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
         }
-
         btnCancel.setOnClickListener(v -> dialog.dismiss());
-
         btnAdd.setOnClickListener(v -> {
             String cityName = input.getText().toString().trim();
             if (!cityName.isEmpty()) {
@@ -155,14 +130,12 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
             }
             dialog.dismiss();
         });
-
         dialog.show();
     }
 
     private void validateAndAddCity(String cityName) {
         weatherService.getForecast(API_KEY, cityName, 1, "ru").enqueue(new Callback<WeatherApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<WeatherApiResponse> call, @NonNull Response<WeatherApiResponse> response) {
+            public void onResponse( Call<WeatherApiResponse> call, Response<WeatherApiResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     String returnedCityName = response.body().location.name;
                     if (cityName.equalsIgnoreCase(returnedCityName)) {
@@ -174,8 +147,8 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
                     Toast.makeText(LocationsActivity.this, "Город '" + cityName + "' не найден", Toast.LENGTH_SHORT).show();
                 }
             }
-            @Override
-            public void onFailure(@NonNull Call<WeatherApiResponse> call, @NonNull Throwable t) {
+
+            public void onFailure( Call<WeatherApiResponse> call, Throwable t) {
                 Toast.makeText(LocationsActivity.this, "Ошибка сети", Toast.LENGTH_SHORT).show();
             }
         });
@@ -192,9 +165,11 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
         cityList.add(cityName);
         Map<String, Object> data = new HashMap<>();
         data.put("cities", cityList);
-        data.put("username", Objects.requireNonNull(mAuth.getCurrentUser().getEmail()).split("@")[0]);
+
+        data.put("email", Objects.requireNonNull(mAuth.getCurrentUser().getEmail()));
         data.put("lastSelectedCity", cityName);
-        docRef.set(data).addOnSuccessListener(aVoid -> {
+
+        docRef.set(data, SetOptions.merge()).addOnSuccessListener(aVoid -> {
             Toast.makeText(LocationsActivity.this, cityName + " добавлен.", Toast.LENGTH_SHORT).show();
             cityAdapter.updateCities(cityList);
         });
@@ -209,7 +184,7 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
                 .addOnFailureListener(e -> Toast.makeText(LocationsActivity.this, "Ошибка удаления", Toast.LENGTH_SHORT).show());
     }
 
-    @Override
+
     public void onCitySelected(String selectedCity) {
         if (mAuth.getCurrentUser() == null) return;
         String uid = mAuth.getCurrentUser().getUid();

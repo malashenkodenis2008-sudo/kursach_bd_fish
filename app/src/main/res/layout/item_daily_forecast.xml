@@ -28,7 +28,7 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:src="@drawable/ic_cloudy" />
 
-    <!-- ИЗМЕНЕНИЕ: Ширина теперь 0dp, чтобы текст мог занимать всё доступное место до температур -->
+
     <TextView
         android:id="@+id/tvWeatherDescription"
         android:layout_width="0dp"

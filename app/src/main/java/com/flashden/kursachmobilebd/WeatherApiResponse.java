@@ -2,7 +2,6 @@ package com.flashden.kursachmobilebd;
 
 import com.google.gson.annotations.SerializedName;
 import java.util.List;
-
 public class WeatherApiResponse {
 
     public Location location;
@@ -19,11 +18,8 @@ public class WeatherApiResponse {
         @SerializedName("temp_c")
         public float tempC;
         public Condition condition;
-
-
         @SerializedName("is_day")
         public int isDay;
-
         @SerializedName("wind_kph")
         public float windKph;
         @SerializedName("wind_dir")
@@ -63,7 +59,6 @@ public class WeatherApiResponse {
         public float mintempC;
         public Condition condition;
     }
-
     public static class Astro {
         public String sunrise;
         public String sunset;

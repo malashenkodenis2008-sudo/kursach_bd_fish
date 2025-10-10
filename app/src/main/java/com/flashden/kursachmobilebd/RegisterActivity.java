@@ -29,11 +29,9 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etConfirmPassword;
     private Button btnRegister;
     private TextView tvLoginRedirect;
-
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -90,13 +88,27 @@ public class RegisterActivity extends AppCompatActivity {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
                             String uid = user.getUid();
-                            DocumentReference df = db.collection("Users").document(uid);
-                            Map<String, Object> userInfo = new HashMap<>();
 
+                            DocumentReference userDocRef = db.collection("Users").document(uid);
+                            Map<String, Object> userInfo = new HashMap<>();
                             userInfo.put("username", username);
                             userInfo.put("email", email);
+                            userDocRef.set(userInfo).addOnSuccessListener(aVoid -> {
 
-                            df.set(userInfo).addOnSuccessListener(aVoid -> {
+                                DocumentReference userCitiesDocRef = db.collection("user_cities").document(uid);
+                                Map<String, Object> userCitiesData = new HashMap<>();
+                                userCitiesData.put("email", email);
+                                userCitiesDocRef.set(userCitiesData);
+
+                                DocumentReference additionalInfoDocRef = db.collection("aditional_information_for_user").document(uid);
+                                Map<String, Object> additionalInfoData = new HashMap<>();
+                                additionalInfoData.put("email", email);
+                                additionalInfoData.put("firstName", "");
+                                additionalInfoData.put("lastName", "");
+                                additionalInfoData.put("age", "");
+                                additionalInfoData.put("gender", "");
+                                additionalInfoDocRef.set(additionalInfoData);
+
                                 user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
                                     if (verificationTask.isSuccessful()) {
                                         Toast.makeText(RegisterActivity.this, "Письмо для подтверждения отправлено.", Toast.LENGTH_LONG).show();

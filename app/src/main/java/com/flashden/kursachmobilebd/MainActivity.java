@@ -50,27 +50,23 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class MainActivity extends AppCompatActivity {
-
     private static final String API_KEY = "16371dcec771470799874017252909";
     private static final String DEFAULT_CITY = "Минск";
     private static final String COLLECTION_NAME = "aditional_information_for_user";
-
-    public static FullScreenVideoView videoBackground;
-
-    private int currentVideoId = 0;
     private DrawerLayout drawerLayout;
     private TextView tvCityName, tvCurrentTemp, tvDescription, tvMinMaxTemp;
     private SunMoonArcView sunMoonArcView;
     private TextView tvSunriseTime, tvSunsetTime, tvMoonriseTime, tvMoonsetTime;
-    private View humidityCell, feelsLikeCell, windSpeedCell, windDirCell,
-            uvIndexCell, pressureCell, cloudinessCell, visibilityCell, altitudeCell;
+    private View humidityCell, feelsLikeCell, windSpeedCell, windDirCell, uvIndexCell, pressureCell, cloudinessCell, visibilityCell, altitudeCell;
+
     private FusedLocationProviderClient fusedLocationClient;
     private WeatherService weatherService;
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
     private UserDataManager userDataManager;
+    public static FullScreenVideoView videoBackground;
+    private int currentVideoId = 0;
 
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -79,95 +75,25 @@ public class MainActivity extends AppCompatActivity {
         userDataManager = UserDataManager.getInstance();
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
-        if (videoBackground == null) {
-            videoBackground = new FullScreenVideoView(this);
-            videoBackground.setOnPreparedListener(mp -> {
-                mp.setVolume(0f, 0f);
-                mp.setLooping(true);
-            });
-            ((ViewGroup) getWindow().getDecorView()).addView(videoBackground, 0);
-        }
+        setupVideoBackground();
 
-        View mainContentRoot = findViewById(R.id.drawer_layout);
-        if (mainContentRoot != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(mainContentRoot, (v, insets) -> {
-                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-
-                View contentContainer = findViewById(R.id.content_container);
-                contentContainer.setPadding(0, topInset, 0, bottomInset);
-
-                return insets;
-            });
-        }
+        setupWindowInsets();
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
-        drawerLayout = findViewById(R.id.drawer_layout);
-        NavigationView navigationView = findViewById(R.id.nav_view);
-        ImageButton btnMenu = findViewById(R.id.btnMenu);
-        ImageButton btnLocations = findViewById(R.id.btnLocations);
-
-        btnMenu.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
-        btnLocations.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, LocationsActivity.class);
-            locationsLauncher.launch(intent);
-        });
-
-
-        DisplayMetrics metrics = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getMetrics(metrics);
-
-        final int edgeSize = metrics.widthPixels / 3;
-        try {
-
-            java.lang.reflect.Field field = DrawerLayout.class.getDeclaredField("mEdgeSize");
-            field.setAccessible(true);
-            field.setInt(drawerLayout, edgeSize);
-        } catch (Exception e) {
-            Log.e("MainActivity", "Не удалось изменить область свайпа", e);
-        }
-
-
-        navigationView.setNavigationItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_profile) {
-                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-            } else if (id == R.id.nav_weather) {
-
-            }
-            drawerLayout.closeDrawer(GravityCompat.START);
-            return true;
-        });
-
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                } else {
-                    finish();
-                }
-            }
-        });
-
-        updateNavHeader();
-        initViews();
         initApi();
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
+
+        initViews();
+        setupNavigationDrawer();
+        setupButtons();
+
+        setupOnBackPressed();
+        updateNavHeader();
+
         checkLastSelectedCityAndFetchWeather();
     }
 
-    public static void resetVideoBackground() {
-        if (videoBackground != null) {
-            if (videoBackground.getParent() != null) {
-                ((ViewGroup) videoBackground.getParent()).removeView(videoBackground);
-            }
-        }
-        videoBackground = null;
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
         updateNavHeader();
@@ -176,9 +102,152 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    @Override
     protected void onStop() {
         super.onStop();
+    }
+
+    private void initViews() {
+        drawerLayout = findViewById(R.id.drawer_layout);
+        tvCityName = findViewById(R.id.tvCityName);
+        tvCurrentTemp = findViewById(R.id.tvCurrentTemp);
+        tvDescription = findViewById(R.id.tvDescription);
+        tvMinMaxTemp = findViewById(R.id.tvMinMaxTemp);
+
+        sunMoonArcView = findViewById(R.id.sunMoonArcView);
+        tvSunriseTime = findViewById(R.id.tvSunriseTime);
+        tvSunsetTime = findViewById(R.id.tvSunsetTime);
+        tvMoonriseTime = findViewById(R.id.tvMoonriseTime);
+        tvMoonsetTime = findViewById(R.id.tvMoonsetTime);
+
+        humidityCell = findViewById(R.id.humidity_cell);
+        feelsLikeCell = findViewById(R.id.feels_like_cell);
+        windSpeedCell = findViewById(R.id.wind_speed_cell);
+        windDirCell = findViewById(R.id.wind_dir_cell);
+        uvIndexCell = findViewById(R.id.uv_index_cell);
+        pressureCell = findViewById(R.id.pressure_cell);
+        cloudinessCell = findViewById(R.id.cloudiness_cell);
+        visibilityCell = findViewById(R.id.visibility_cell);
+        altitudeCell = findViewById(R.id.altitude_cell);
+    }
+
+    private void setupVideoBackground() {
+        if (videoBackground == null) {
+            videoBackground = new FullScreenVideoView(this);
+            videoBackground.setOnPreparedListener(mp -> {
+                mp.setVolume(0f, 0f);
+                mp.setLooping(true);
+            });
+            ((ViewGroup) getWindow().getDecorView()).addView(videoBackground, 0);
+        }
+    }
+
+    private void setupWindowInsets() {
+        View mainContentRoot = findViewById(R.id.drawer_layout);
+        if (mainContentRoot != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(mainContentRoot, (v, insets) -> {
+                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                View contentContainer = findViewById(R.id.content_container);
+                contentContainer.setPadding(0, topInset, 0, bottomInset);
+
+                return insets;
+            });
+        }
+    }
+
+    private void setupButtons() {
+        ImageButton btnMenu = findViewById(R.id.btnMenu);
+        ImageButton btnLocations = findViewById(R.id.btnLocations);
+
+        btnMenu.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
+        btnLocations.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, LocationsActivity.class);
+            locationsLauncher.launch(intent);
+        });
+    }
+
+    private void setupNavigationDrawer() {
+        NavigationView navigationView = findViewById(R.id.nav_view);
+
+        try {
+            DisplayMetrics metrics = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getMetrics(metrics);
+            java.lang.reflect.Field field = DrawerLayout.class.getDeclaredField("mEdgeSize");
+            field.setAccessible(true);
+            field.setInt(drawerLayout, metrics.widthPixels / 3);
+        } catch (Exception e) {
+            Log.e("MainActivity", "", e);
+        }
+
+        navigationView.setNavigationItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_profile) {
+                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+            } else if (id == R.id.nav_weather) {
+            }
+            drawerLayout.closeDrawer(GravityCompat.START);
+            return true;
+        });
+    }
+
+    private void setupOnBackPressed() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+
+            public void handleOnBackPressed() {
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    finish();
+                }
+            }
+        });
+    }
+    private void updateUI(WeatherApiResponse data) {
+        updateWeatherBackground(data.current.isDay);
+
+        tvCityName.setText(data.location.name);
+        tvCurrentTemp.setText(String.format(Locale.getDefault(), "%.0f°", data.current.tempC));
+        tvDescription.setText(data.current.condition.text);
+        WeatherApiResponse.ForecastDay todayForecast = data.forecast.forecastday.get(0);
+        String minMax = String.format(Locale.getDefault(), "Макс.: %.0f° / Мин.: %.0f°", todayForecast.day.maxtempC, todayForecast.day.mintempC);
+        tvMinMaxTemp.setText(minMax);
+
+        List<WeatherApiResponse.Hour> futureHours = new ArrayList<>();
+        long currentTime = data.location.localtimeEpoch;
+        for (WeatherApiResponse.ForecastDay day : data.forecast.forecastday) {
+            for (WeatherApiResponse.Hour hour : day.hour) {
+                if (hour.timeEpoch >= currentTime) {
+                    futureHours.add(hour);
+                }
+            }
+        }
+        RecyclerView rvHourlyForecast = findViewById(R.id.rvHourlyForecast);
+        rvHourlyForecast.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        HourlyForecastAdapter hourlyAdapter = new HourlyForecastAdapter(futureHours);
+        rvHourlyForecast.setAdapter(hourlyAdapter);
+
+        RecyclerView rvDailyForecast = findViewById(R.id.rvDailyForecast);
+        rvDailyForecast.setLayoutManager(new LinearLayoutManager(this));
+        DailyForecastAdapter dailyAdapter = new DailyForecastAdapter(data.forecast.forecastday);
+        rvDailyForecast.setAdapter(dailyAdapter);
+
+        WeatherApiResponse.Astro astro = todayForecast.astro;
+        sunMoonArcView.updateData(astro.sunrise, astro.sunset);
+        tvSunriseTime.setText(SunMoonArcView.formatTo24h(astro.sunrise));
+        tvSunsetTime.setText(SunMoonArcView.formatTo24h(astro.sunset));
+        tvMoonriseTime.setText(SunMoonArcView.formatTo24h(astro.moonrise));
+        tvMoonsetTime.setText(SunMoonArcView.formatTo24h(astro.moonset));
+
+        WeatherApiResponse.Current current = data.current;
+        setInfoCell(humidityCell, R.drawable.ic_info_humidity, "Влажность", current.humidity + " %");
+        setInfoCell(feelsLikeCell, R.drawable.ic_info_feels_like, "Ощущение", String.format(Locale.getDefault(), "%.0f°", current.feelslikeC));
+        setInfoCell(windSpeedCell, R.drawable.ic_info_wind_speed, "Скорость ветра", "баллы: " + convertKphToBeaufort(current.windKph));
+        setInfoCell(windDirCell, R.drawable.ic_info_wind_dir, "Направление", convertWindDirection(current.windDir));
+        setInfoCell(uvIndexCell, R.drawable.ic_info_uv, "Индекс УФ", getUvIndexDescription(current.uv));
+        setInfoCell(pressureCell, R.drawable.ic_info_pressure, "Давление", String.format(Locale.getDefault(), "%.0f гПа", current.pressureMb));
+        setInfoCell(cloudinessCell, R.drawable.ic_info_cloudiness, "Облачность", current.cloud + " %");
+        setInfoCell(visibilityCell, R.drawable.ic_info_visibility, "Видимость", String.format(Locale.getDefault(), "%.0f км", current.visKm));
+        setInfoCell(altitudeCell, R.drawable.ic_info_altitude, "Высота", "Отсутствует");
     }
 
     private void updateWeatherBackground(int isDay) {
@@ -191,6 +260,93 @@ public class MainActivity extends AppCompatActivity {
             videoBackground.setVideoURI(videoUri);
             videoBackground.start();
         }
+    }
+
+    private void updateNavHeader() {
+        NavigationView navigationView = findViewById(R.id.nav_view);
+        View headerView = navigationView.getHeaderView(0); // Получаем "шапку" меню
+        TextView tvUsername = headerView.findViewById(R.id.tvUsername);
+        TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
+        ImageView ivProfilePic = headerView.findViewById(R.id.ivProfilePic);
+
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            tvUserEmail.setText(user.getEmail());
+
+            File localProfileImageFile = new File(getFilesDir(), user.getUid() + ".jpg");
+            if (localProfileImageFile.exists()) {
+                Glide.with(this)
+                        .load(localProfileImageFile)
+                        .signature(new ObjectKey(localProfileImageFile.lastModified()))
+                        .into(ivProfilePic);
+            } else {
+                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+            }
+
+            ivProfilePic.setOnClickListener(v -> {
+                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
+
+            if (userDataManager.username != null) {
+                if (!TextUtils.isEmpty(userDataManager.firstName)) {
+                    tvUsername.setText(userDataManager.firstName);
+                } else {
+                    tvUsername.setText(userDataManager.username);
+                }
+            } else {
+
+                DocumentReference df = db.collection("Users").document(user.getUid());
+                df.get().addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        userDataManager.username = documentSnapshot.getString("username");
+                    }
+                    db.collection(COLLECTION_NAME).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
+                        if (additionalInfoDoc.exists()) {
+                            userDataManager.firstName = additionalInfoDoc.getString("firstName");
+                        }
+                        // Отображаем имя или никнейм
+                        if (!TextUtils.isEmpty(userDataManager.firstName)) {
+                            tvUsername.setText(userDataManager.firstName);
+                        } else {
+                            tvUsername.setText(userDataManager.username);
+                        }
+                    });
+                });
+            }
+        }
+    }
+    private void initApi() {
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(WeatherService.BASE_URL)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+        weatherService = retrofit.create(WeatherService.class);
+    }
+
+    private void fetchWeather(String location) {
+        if (location == null || location.isEmpty()) {
+            Toast.makeText(this, "Не указан город.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        weatherService.getForecast(API_KEY, location, 7, "ru").enqueue(new Callback<WeatherApiResponse>() {
+            public void onResponse( Call<WeatherApiResponse> call, Response<WeatherApiResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    updateUI(response.body());
+                } else {
+                    try {
+                        Toast.makeText(MainActivity.this, "" + response.code() + " " + Objects.requireNonNull(response.errorBody()).string(), Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "" + response.code(), Toast.LENGTH_LONG).show();
+                    }
+                }
+            }
+
+            public void onFailure( Call<WeatherApiResponse> call,  Throwable t) {
+                Toast.makeText(MainActivity.this, "Сетевая ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void checkLastSelectedCityAndFetchWeather() {
@@ -224,182 +380,12 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void updateNavHeader() {
-        NavigationView navigationView = findViewById(R.id.nav_view);
-        View headerView = navigationView.getHeaderView(0);
-        TextView tvUsername = headerView.findViewById(R.id.tvUsername);
-        TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
-        ImageView ivProfilePic = headerView.findViewById(R.id.ivProfilePic);
-
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user != null) {
-            tvUserEmail.setText(user.getEmail());
-
-            File localProfileImageFile = new File(getFilesDir(), user.getUid() + ".jpg");
-            if (localProfileImageFile.exists()) {
-                Glide.with(this)
-                        .load(localProfileImageFile)
-                        .signature(new ObjectKey(localProfileImageFile.lastModified()))
-                        .into(ivProfilePic);
-            } else {
-                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-            }
-
-            if (ivProfilePic != null) {
-                ivProfilePic.setOnClickListener(v -> {
-                    Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
-                    startActivity(intent);
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                });
-            }
-
-            if (userDataManager.username != null) {
-                if (!TextUtils.isEmpty(userDataManager.firstName)) {
-                    tvUsername.setText(userDataManager.firstName);
-                } else {
-                    tvUsername.setText(userDataManager.username);
-                }
-            } else {
-                DocumentReference df = db.collection("Users").document(user.getUid());
-                df.get().addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists()) {
-                        userDataManager.username = documentSnapshot.getString("username");
-                    }
-                    db.collection(COLLECTION_NAME).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
-                        if (additionalInfoDoc.exists()) {
-                            userDataManager.firstName = additionalInfoDoc.getString("firstName");
-                        }
-                        if (!TextUtils.isEmpty(userDataManager.firstName)) {
-                            tvUsername.setText(userDataManager.firstName);
-                        } else {
-                            tvUsername.setText(userDataManager.username);
-                        }
-                    });
-                });
-            }
+    private void checkLocationPermission() {
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            getLastLocation();
+        } else {
+            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
         }
-    }
-
-    private void updateUI(WeatherApiResponse data) {
-        updateWeatherBackground(data.current.isDay);
-
-        tvCityName.setText(data.location.name);
-        tvCurrentTemp.setText(String.format(Locale.getDefault(), "%.0f°", data.current.tempC));
-        tvDescription.setText(data.current.condition.text);
-        WeatherApiResponse.ForecastDay todayForecast = data.forecast.forecastday.get(0);
-        String minMax = String.format(Locale.getDefault(), "Макс.: %.0f° / Мин.: %.0f°", todayForecast.day.maxtempC, todayForecast.day.mintempC);
-        tvMinMaxTemp.setText(minMax);
-
-        List<WeatherApiResponse.Hour> futureHours = new ArrayList<>();
-        long currentTime = data.location.localtimeEpoch;
-        for (WeatherApiResponse.ForecastDay day : data.forecast.forecastday) {
-            for (WeatherApiResponse.Hour hour : day.hour) {
-                if (hour.timeEpoch >= currentTime) {
-                    futureHours.add(hour);
-                }
-            }
-        }
-
-        RecyclerView rvHourlyForecast = findViewById(R.id.rvHourlyForecast);
-        rvHourlyForecast.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        HourlyForecastAdapter hourlyAdapter = new HourlyForecastAdapter(futureHours);
-        rvHourlyForecast.setAdapter(hourlyAdapter);
-
-        RecyclerView rvDailyForecast = findViewById(R.id.rvDailyForecast);
-        rvDailyForecast.setLayoutManager(new LinearLayoutManager(this));
-        DailyForecastAdapter dailyAdapter = new DailyForecastAdapter(data.forecast.forecastday);
-        rvDailyForecast.setAdapter(dailyAdapter);
-
-        WeatherApiResponse.Astro astro = todayForecast.astro;
-        sunMoonArcView.updateData(astro.sunrise, astro.sunset);
-        tvSunriseTime.setText(SunMoonArcView.formatTo24h(astro.sunrise));
-        tvSunsetTime.setText(SunMoonArcView.formatTo24h(astro.sunset));
-        tvMoonriseTime.setText(SunMoonArcView.formatTo24h(astro.moonrise));
-        tvMoonsetTime.setText(SunMoonArcView.formatTo24h(astro.moonset));
-
-        WeatherApiResponse.Current current = data.current;
-        setInfoCell(humidityCell, R.drawable.ic_info_humidity, "Влажность", current.humidity + " %");
-        setInfoCell(feelsLikeCell, R.drawable.ic_info_feels_like, "Ощущение", String.format(Locale.getDefault(), "%.0f°", current.feelslikeC));
-        setInfoCell(windSpeedCell, R.drawable.ic_info_wind_speed, "Скорость ветра", "баллы: " + convertKphToBeaufort(current.windKph));
-        setInfoCell(windDirCell, R.drawable.ic_info_wind_dir, "Направление", convertWindDirection(current.windDir));
-        setInfoCell(uvIndexCell, R.drawable.ic_info_uv, "Индекс УФ", getUvIndexDescription(current.uv));
-        setInfoCell(pressureCell, R.drawable.ic_info_pressure, "Давление", String.format(Locale.getDefault(), "%.0f гПа", current.pressureMb));
-        setInfoCell(cloudinessCell, R.drawable.ic_info_cloudiness, "Облачность", current.cloud + " %");
-        setInfoCell(visibilityCell, R.drawable.ic_info_visibility, "Видимость", String.format(Locale.getDefault(), "%.0f км", current.visKm));
-        setInfoCell(altitudeCell, R.drawable.ic_info_altitude, "Высота", "Отсутствует");
-    }
-
-    private void initViews() {
-        tvCityName = findViewById(R.id.tvCityName);
-        tvCurrentTemp = findViewById(R.id.tvCurrentTemp);
-        tvDescription = findViewById(R.id.tvDescription);
-        tvMinMaxTemp = findViewById(R.id.tvMinMaxTemp);
-
-        sunMoonArcView = findViewById(R.id.sunMoonArcView);
-        tvSunriseTime = findViewById(R.id.tvSunriseTime);
-        tvSunsetTime = findViewById(R.id.tvSunsetTime);
-        tvMoonriseTime = findViewById(R.id.tvMoonriseTime);
-        tvMoonsetTime = findViewById(R.id.tvMoonsetTime);
-        humidityCell = findViewById(R.id.humidity_cell);
-        feelsLikeCell = findViewById(R.id.feels_like_cell);
-        windSpeedCell = findViewById(R.id.wind_speed_cell);
-        windDirCell = findViewById(R.id.wind_dir_cell);
-        uvIndexCell = findViewById(R.id.uv_index_cell);
-        pressureCell = findViewById(R.id.pressure_cell);
-        cloudinessCell = findViewById(R.id.cloudiness_cell);
-        visibilityCell = findViewById(R.id.visibility_cell);
-        altitudeCell = findViewById(R.id.altitude_cell);
-    }
-
-    private void setInfoCell(View cell, int iconResId, String title, String value) {
-        if (cell == null) return;
-        ImageView ivIcon = cell.findViewById(R.id.ivInfoIcon);
-        TextView tvTitle = cell.findViewById(R.id.tvInfoTitle);
-        TextView tvValue = cell.findViewById(R.id.tvInfoValue);
-        if (ivIcon != null && tvTitle != null && tvValue != null) {
-            ivIcon.setImageResource(iconResId);
-            tvTitle.setText(title);
-            tvValue.setText(value);
-        }
-    }
-
-    private String convertWindDirection(String windDir) {
-        if (windDir == null || windDir.isEmpty()) {
-            return "-";
-        }
-
-        StringBuilder result = new StringBuilder();
-        for (int i = 0; i < windDir.length(); i++) {
-            char directionChar = windDir.charAt(i);
-            switch (directionChar) {
-                case 'N':
-                    result.append("С");
-                    break;
-                case 'S':
-                    result.append("Ю");
-                    break;
-                case 'E':
-                    result.append("В");
-                    break;
-                case 'W':
-                    result.append("З");
-                    break;
-                default:
-                    result.append(directionChar);
-                    break;
-            }
-            if (i < windDir.length() - 1) {
-                result.append("-");
-            }
-        }
-        return result.toString();
-    }
-
-    private String getUvIndexDescription(float uv) {
-        if (uv <= 2) return "Низкий"; if (uv <= 5) return "Средний"; if (uv <= 7) return "Высокий"; if (uv <= 10) return "Очень высокий"; return "Экстремальный";
-    }
-    private int convertKphToBeaufort(float kph) {
-        if (kph < 1) return 0; if (kph <= 5) return 1; if (kph <= 11) return 2; if (kph <= 19) return 3; if (kph <= 28) return 4; if (kph <= 38) return 5; if (kph <= 49) return 6; if (kph <= 61) return 7; if (kph <= 74) return 8; if (kph <= 88) return 9; if (kph <= 102) return 10; if (kph <= 117) return 11; return 12;
     }
 
     private final ActivityResultLauncher<Intent> locationsLauncher = registerForActivityResult(
@@ -407,7 +393,9 @@ public class MainActivity extends AppCompatActivity {
             result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                     String selectedCity = result.getData().getStringExtra("selected_city");
-                    if (selectedCity != null) { fetchWeather(selectedCity); }
+                    if (selectedCity != null) {
+                        fetchWeather(selectedCity);
+                    }
                 }
             });
 
@@ -417,46 +405,74 @@ public class MainActivity extends AppCompatActivity {
                 if (isGranted) {
                     getLastLocation();
                 } else {
-                    Toast.makeText(this, "Разрешение на геолокацию необходимо", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Разрешение на геолокацию необходимо для автоматического определения города.", Toast.LENGTH_LONG).show();
                     fetchWeather(DEFAULT_CITY);
                 }
             });
-
-    private void initApi() {
-        Retrofit retrofit = new Retrofit.Builder().baseUrl(WeatherService.BASE_URL).addConverterFactory(GsonConverterFactory.create()).build();
-        weatherService = retrofit.create(WeatherService.class);
+    private void setInfoCell(View cell, int iconResId, String title, String value) {
+        if (cell == null) return;
+        ImageView ivIcon = cell.findViewById(R.id.ivInfoIcon);
+        TextView tvTitle = cell.findViewById(R.id.tvInfoTitle);
+        TextView tvValue = cell.findViewById(R.id.tvInfoValue);
+        ivIcon.setImageResource(iconResId);
+        tvTitle.setText(title);
+        tvValue.setText(value);
     }
 
-    private void checkLocationPermission() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            getLastLocation();
-        } else {
-            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+    private String convertWindDirection(String windDir) {
+        if (windDir == null || windDir.isEmpty()) {
+            return "-";
         }
+
+        String translatedString = windDir.replace("N", "С")
+                .replace("S", "Ю")
+                .replace("E", "В")
+                .replace("W", "З");
+
+        if (translatedString.length() <= 1) {
+            return translatedString;
+        }
+
+        StringBuilder resultWithDashes = new StringBuilder();
+        for (int i = 0; i < translatedString.length(); i++) {
+            resultWithDashes.append(translatedString.charAt(i));
+            if (i < translatedString.length() - 1) {
+                resultWithDashes.append("-");
+            }
+        }
+        return resultWithDashes.toString();
     }
 
-    private void fetchWeather(String location) {
-        if (location == null || location.isEmpty()) {
-            Toast.makeText(this, "Не указан город.", Toast.LENGTH_SHORT).show();
-            return;
+    private String getUvIndexDescription(float uv) {
+        if (uv <= 2) return "Низкий";
+        if (uv <= 5) return "Средний";
+        if (uv <= 7) return "Высокий";
+        if (uv <= 10) return "Очень высокий";
+        return "Экстремальный";
+    }
+
+    private int convertKphToBeaufort(float kph) {
+        if (kph < 1) return 0;
+        if (kph <= 5) return 1;
+        if (kph <= 11) return 2;
+        if (kph <= 19) return 3;
+        if (kph <= 28) return 4;
+        if (kph <= 38) return 5;
+        if (kph <= 49) return 6;
+        if (kph <= 61) return 7;
+        if (kph <= 74) return 8;
+        if (kph <= 88) return 9;
+        if (kph <= 102) return 10;
+        if (kph <= 117) return 11;
+        return 12;
+    }
+
+    public static void resetVideoBackground() {
+        if (videoBackground != null) {
+            if (videoBackground.getParent() != null) {
+                ((ViewGroup) videoBackground.getParent()).removeView(videoBackground);
+            }
         }
-        weatherService.getForecast(API_KEY, location, 7, "ru").enqueue(new Callback<WeatherApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<WeatherApiResponse> call, @NonNull Response<WeatherApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    updateUI(response.body());
-                } else {
-                    try {
-                        Toast.makeText(MainActivity.this, "Ошибка: " + response.code() + " " + Objects.requireNonNull(response.errorBody()).string(), Toast.LENGTH_LONG).show();
-                    } catch (Exception e) {
-                        Toast.makeText(MainActivity.this, "Ошибка: " + response.code(), Toast.LENGTH_LONG).show();
-                    }
-                }
-            }
-            @Override
-            public void onFailure(@NonNull Call<WeatherApiResponse> call, @NonNull Throwable t) {
-                Toast.makeText(MainActivity.this, "Сетевая ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show();
-            }
-        });
+        videoBackground = null;
     }
 }

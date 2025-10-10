@@ -6,7 +6,6 @@
         android:icon="@drawable/ic_menu_add_photo"
         android:title="Выбрать фотографию" />
 
-    <!-- Пункт "Поменять почту" был здесь, но мы его удалили -->
 
     <item
         android:id="@+id/option_save_to_gallery"
