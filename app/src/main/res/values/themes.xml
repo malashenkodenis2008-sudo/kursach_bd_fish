@@ -17,5 +17,6 @@
         <item name="colorPrimary">#2E3341</item>
         <!-- Цвет иконок и текста на шапке (стрелка, галочка, "Обрезать") -->
         <item name="colorOnPrimary">@android:color/white</item>
+        <item name="android:fontFamily">@font/montserrat</item>
     </style>
 </resources>

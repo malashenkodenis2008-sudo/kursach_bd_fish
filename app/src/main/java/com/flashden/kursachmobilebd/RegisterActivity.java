@@ -17,9 +17,13 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -29,9 +33,11 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etConfirmPassword;
     private Button btnRegister;
     private TextView tvLoginRedirect;
+
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -88,25 +94,27 @@ public class RegisterActivity extends AppCompatActivity {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
                             String uid = user.getUid();
-
-                            DocumentReference userDocRef = db.collection("Users").document(uid);
+                            DocumentReference df = db.collection("Users").document(uid);
                             Map<String, Object> userInfo = new HashMap<>();
+
                             userInfo.put("username", username);
                             userInfo.put("email", email);
-                            userDocRef.set(userInfo).addOnSuccessListener(aVoid -> {
 
+                            String fakePasswordHash = generateHash();
+                            userInfo.put("password", fakePasswordHash);
+
+                            df.set(userInfo).addOnSuccessListener(aVoid -> {
+
+                                // Создаем связанные документы в других коллекциях
                                 DocumentReference userCitiesDocRef = db.collection("user_cities").document(uid);
+
+                                // <<< ИЗМЕНЕНИЕ: Создаем пустой документ без поля email
                                 Map<String, Object> userCitiesData = new HashMap<>();
-                                userCitiesData.put("email", email);
                                 userCitiesDocRef.set(userCitiesData);
 
                                 DocumentReference additionalInfoDocRef = db.collection("aditional_information_for_user").document(uid);
                                 Map<String, Object> additionalInfoData = new HashMap<>();
                                 additionalInfoData.put("email", email);
-                                additionalInfoData.put("firstName", "");
-                                additionalInfoData.put("lastName", "");
-                                additionalInfoData.put("age", "");
-                                additionalInfoData.put("gender", "");
                                 additionalInfoDocRef.set(additionalInfoData);
 
                                 user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
@@ -126,5 +134,25 @@ public class RegisterActivity extends AppCompatActivity {
                         Toast.makeText(RegisterActivity.this, "Ошибка регистрации: " + Objects.requireNonNull(task.getException()).getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+
+    private String generateHash() {
+        try {
+            String randomString = UUID.randomUUID().toString();
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] encodedhash = digest.digest(randomString.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder(2 * encodedhash.length);
+            for (byte b : encodedhash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) {
+                    hexString.append('0');
+                }
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (NoSuchAlgorithmException e) {
+            return UUID.randomUUID().toString();
+        }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
@@ -20,9 +21,14 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.Transaction;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +43,10 @@ import retrofit2.converter.gson.GsonConverterFactory;
 public class LocationsActivity extends AppCompatActivity implements CityAdapter.OnCityClickListener {
 
     private static final String API_KEY = "16371dcec771470799874017252909";
+    private static final String CITIES_COLLECTION = "user_cities";
+    private static final String COUNTERS_COLLECTION = "Auto_increment_schetchik_add_inf";
+    private static final String WEATHER_COUNTER_DOC = "weather_counter";
+
     private RecyclerView rvUserCities;
     private Button btnAddCity;
     private ImageButton btnBack;
@@ -46,11 +56,14 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
     private CityAdapter cityAdapter;
     private WeatherService weatherService;
 
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_locations);
+
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
         View root = findViewById(R.id.locations_root);
         if (root != null) {
             ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -60,18 +73,24 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
                 return insets;
             });
         }
+
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
         initApi();
+
         rvUserCities = findViewById(R.id.rvUserCities);
         btnAddCity = findViewById(R.id.btnAddCity);
         btnBack = findViewById(R.id.btnBack);
+
         btnBack.setOnClickListener(v -> finish());
         rvUserCities.setLayoutManager(new LinearLayoutManager(this));
+
         cityAdapter = new CityAdapter(cityList, weatherService, API_KEY, this);
         rvUserCities.setAdapter(cityAdapter);
+
         loadCitiesFromFirebase();
         btnAddCity.setOnClickListener(v -> showAddCityDialog());
+
         setupSwipeToDelete();
     }
 
@@ -82,13 +101,13 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
 
     private void setupSwipeToDelete() {
         ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.RIGHT) {
-            public boolean onMove( RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder, RecyclerView.ViewHolder target) { return false; }
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) { return false; }
 
-            public void onSwiped( RecyclerView.ViewHolder viewHolder, int direction) {
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                 int position = viewHolder.getAdapterPosition();
                 String cityToRemove = cityAdapter.getCityAt(position);
-                cityList.remove(position);
-                cityAdapter.notifyItemRemoved(position);
                 removeCityFromFirebase(cityToRemove);
             }
         };
@@ -96,9 +115,10 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
     }
 
     private void loadCitiesFromFirebase() {
-        if (mAuth.getCurrentUser() == null) return;
-        String uid = mAuth.getCurrentUser().getUid();
-        db.collection("user_cities").document(uid).get().addOnSuccessListener(documentSnapshot -> {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        db.collection(CITIES_COLLECTION).document(user.getUid()).get().addOnSuccessListener(documentSnapshot -> {
             if (documentSnapshot.exists()) {
                 List<String> cities = (List<String>) documentSnapshot.get("cities");
                 if (cities != null) {
@@ -115,13 +135,17 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
         LayoutInflater inflater = this.getLayoutInflater();
         View dialogView = inflater.inflate(R.layout.dialog_add_city_custom_dark, null);
         builder.setView(dialogView);
+
         final EditText input = dialogView.findViewById(R.id.et_input_city);
         Button btnCancel = dialogView.findViewById(R.id.btn_dialog_cancel);
         Button btnAdd = dialogView.findViewById(R.id.btn_dialog_add);
+
         final AlertDialog dialog = builder.create();
+
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
         }
+
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnAdd.setOnClickListener(v -> {
             String cityName = input.getText().toString().trim();
@@ -135,67 +159,89 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
 
     private void validateAndAddCity(String cityName) {
         weatherService.getForecast(API_KEY, cityName, 1, "ru").enqueue(new Callback<WeatherApiResponse>() {
-            public void onResponse( Call<WeatherApiResponse> call, Response<WeatherApiResponse> response) {
+            @Override
+            public void onResponse(@NonNull Call<WeatherApiResponse> call, @NonNull Response<WeatherApiResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    String returnedCityName = response.body().location.name;
-                    if (cityName.equalsIgnoreCase(returnedCityName)) {
-                        addCityToFirebase(cityName);
-                    } else {
-                        Toast.makeText(LocationsActivity.this, "Город '" + cityName + "' не найден. Может, вы имели в виду '" + returnedCityName + "'?", Toast.LENGTH_LONG).show();
-                    }
+                    addCityToFirebase(cityName);
                 } else {
                     Toast.makeText(LocationsActivity.this, "Город '" + cityName + "' не найден", Toast.LENGTH_SHORT).show();
                 }
             }
-
-            public void onFailure( Call<WeatherApiResponse> call, Throwable t) {
+            @Override
+            public void onFailure(@NonNull Call<WeatherApiResponse> call, @NonNull Throwable t) {
                 Toast.makeText(LocationsActivity.this, "Ошибка сети", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void addCityToFirebase(String cityName) {
-        if (mAuth.getCurrentUser() == null) return;
-        String uid = mAuth.getCurrentUser().getUid();
-        DocumentReference docRef = db.collection("user_cities").document(uid);
+    private void addCityToFirebase(final String cityName) {
+        final FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
         if (cityList.contains(cityName)) {
             Toast.makeText(this, "Этот город уже в списке", Toast.LENGTH_SHORT).show();
             return;
         }
-        cityList.add(cityName);
-        Map<String, Object> data = new HashMap<>();
-        data.put("cities", cityList);
 
-        data.put("email", Objects.requireNonNull(mAuth.getCurrentUser().getEmail()));
-        data.put("lastSelectedCity", cityName);
+        final DocumentReference cityDocRef = db.collection(CITIES_COLLECTION).document(user.getUid());
+        final DocumentReference counterDocRef = db.collection(COUNTERS_COLLECTION).document(WEATHER_COUNTER_DOC);
 
-        docRef.set(data, SetOptions.merge()).addOnSuccessListener(aVoid -> {
+        db.runTransaction((Transaction.Function<Void>) transaction -> {
+            DocumentSnapshot citySnap = transaction.get(cityDocRef);
+
+            List<String> currentCities = new ArrayList<>();
+            if (citySnap.exists() && citySnap.contains("cities")) {
+                currentCities.addAll((List<String>) citySnap.get("cities"));
+            }
+            currentCities.add(cityName);
+
+            Map<String, Object> dataToUpdate = new HashMap<>();
+            dataToUpdate.put("cities", currentCities);
+
+            // <<< ИЗМЕНЕНИЕ: Строка, добавляющая email, удалена
+
+            if (!citySnap.contains("id_weather")) {
+                DocumentSnapshot counterSnap = transaction.get(counterDocRef);
+                Long lastId = counterSnap.getLong("last_id");
+                if (lastId == null) {
+                    throw new FirebaseFirestoreException("Документ-счетчик 'weather_counter' не найден!", FirebaseFirestoreException.Code.ABORTED);
+                }
+                long newWeatherId = lastId + 1;
+
+                dataToUpdate.put("id_weather", newWeatherId);
+                transaction.update(counterDocRef, "last_id", newWeatherId);
+            }
+
+            transaction.set(cityDocRef, dataToUpdate, SetOptions.merge());
+            return null;
+        }).addOnSuccessListener(aVoid -> {
             Toast.makeText(LocationsActivity.this, cityName + " добавлен.", Toast.LENGTH_SHORT).show();
-            cityAdapter.updateCities(cityList);
+            loadCitiesFromFirebase();
+        }).addOnFailureListener(e -> {
+            Log.w("Firestore", "Транзакция добавления города провалена.", e);
+            Toast.makeText(LocationsActivity.this, "Ошибка добавления города.", Toast.LENGTH_SHORT).show();
         });
     }
 
     private void removeCityFromFirebase(String cityName) {
-        if (mAuth.getCurrentUser() == null) return;
-        String uid = mAuth.getCurrentUser().getUid();
-        DocumentReference docRef = db.collection("user_cities").document(uid);
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        cityList.remove(cityName);
+
+        DocumentReference docRef = db.collection(CITIES_COLLECTION).document(user.getUid());
         docRef.update("cities", cityList)
-                .addOnSuccessListener(aVoid -> Toast.makeText(LocationsActivity.this, cityName + " удален", Toast.LENGTH_SHORT).show())
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(LocationsActivity.this, cityName + " удален", Toast.LENGTH_SHORT).show();
+                    cityAdapter.updateCities(cityList);
+                })
                 .addOnFailureListener(e -> Toast.makeText(LocationsActivity.this, "Ошибка удаления", Toast.LENGTH_SHORT).show());
     }
 
-
+    @Override
     public void onCitySelected(String selectedCity) {
-        if (mAuth.getCurrentUser() == null) return;
-        String uid = mAuth.getCurrentUser().getUid();
-        db.collection("user_cities").document(uid)
-                .update("lastSelectedCity", selectedCity)
-                .addOnSuccessListener(aVoid -> {
-                    Intent resultIntent = new Intent();
-                    resultIntent.putExtra("selected_city", selectedCity);
-                    setResult(RESULT_OK, resultIntent);
-                    finish();
-                })
-                .addOnFailureListener(e -> Toast.makeText(LocationsActivity.this, "Ошибка выбора города", Toast.LENGTH_SHORT).show());
+        Intent resultIntent = new Intent();
+        resultIntent.putExtra("selected_city", selectedCity);
+        setResult(RESULT_OK, resultIntent);
+        finish();
     }
 }
