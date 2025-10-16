@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Базовый стиль для текста в карточке прогноза клева -->
+    <style name="FishingTextBase" parent="Widget.AppCompat.TextView">
+        <item name="android:textColor">#E0E0E0</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Стиль для подписей (Дата, Давление, и т.д.) -->
+    <style name="FishingLabel" parent="FishingTextBase">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <!-- Стиль для значений (09.10.25, 763 мм, и т.д.) -->
+    <style name="FishingValue" parent="FishingTextBase">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:layout_alignParentEnd">true</item>
+        <item name="android:layout_centerVertical">true</item> <!-- <<< ДОБАВЛЕНО ДЛЯ ВЫРАВНИВАНИЯ -->
+    </style>
+
+    <!-- Иконки слева -->
+    <style name="FishingIcon">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="tint">#A0FFFFFF</item>
+    </style>
+
+    <!-- СТИЛИ ДЛЯ КОНТЕЙНЕРОВ -->
+    <!-- Стиль для каждой строки -->
+    <style name="InfoRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">18dp</item>
+    </style>
+
+    <!-- Стиль для контейнера слева (иконка + текст) -->
+    <style name="InfoLabelContainer">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_alignParentStart">true</item>
+        <item name="android:layout_centerVertical">true</item> <!-- <<< ДОБАВЛЕНО ДЛЯ ВЫРАВНИВАНИЯ -->
+    </style>
+</resources>
