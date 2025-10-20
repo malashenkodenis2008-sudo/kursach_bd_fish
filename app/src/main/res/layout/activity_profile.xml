@@ -187,14 +187,17 @@
                 android:textColorHint="#80FFFFFF"/>
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
 
+            <!-- ============================================= -->
+            <!--   ВОТ ЕДИНСТВЕННОЕ ИЗМЕНЕНИЕ: EditText -> TextView  -->
+            <!-- ============================================= -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="Пол"
                 android:textColor="#8AFFFFFF"/>
-            <EditText
-                android:id="@+id/etProfileGender"
+            <TextView
+                android:id="@+id/tvProfileGender"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@android:color/transparent"

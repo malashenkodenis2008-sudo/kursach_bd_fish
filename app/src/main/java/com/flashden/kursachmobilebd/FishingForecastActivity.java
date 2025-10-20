@@ -85,6 +85,7 @@ public class FishingForecastActivity extends AppCompatActivity {
     private String currentFish = "Голавль";
     private WeatherApiResponse lastWeatherResponse;
 
+    // <<< ИЗМЕНЕНИЕ: В колбэке убран вызов saveSelectedCity
     private final ActivityResultLauncher<Intent> locationsLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -92,7 +93,7 @@ public class FishingForecastActivity extends AppCompatActivity {
                     String selectedCity = result.getData().getStringExtra("selected_city");
                     if (selectedCity != null) {
                         fetchWeather(selectedCity);
-                        saveSelectedCity(selectedCity);
+                        // Вызов saveSelectedCity() удален отсюда
                     }
                 }
             });
@@ -312,15 +313,10 @@ public class FishingForecastActivity extends AppCompatActivity {
         viewPager.setCurrentItem(0, false);
     }
 
-    private void saveSelectedCity(String city) {
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user == null) return;
-        DocumentReference docRef = db.collection(FB_COLLECTION).document(user.getUid());
-        Map<String, Object> data = new HashMap<>();
-        data.put("lastSelectedCity", city);
-        docRef.set(data, SetOptions.merge()).addOnFailureListener(e -> Log.w("Firestore", "Error writing document", e));
-    }
+    // <<< ИЗМЕНЕНИЕ: Метод saveSelectedCity() полностью удален, так как он больше не нужен
+    // private void saveSelectedCity(String city) { ... }
 
+    // <<< ИЗМЕНЕНИЕ: Логика загрузки изменена, чтобы брать последний город из списка Locations
     private void loadLastSelectedCity() {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) {
@@ -329,13 +325,25 @@ public class FishingForecastActivity extends AppCompatActivity {
         }
         DocumentReference docRef = db.collection(FB_COLLECTION).document(user.getUid());
         docRef.get().addOnSuccessListener(documentSnapshot -> {
-            if (documentSnapshot.exists() && documentSnapshot.contains("lastSelectedCity")) {
-                currentCity = documentSnapshot.getString("lastSelectedCity");
+            // Проверяем наличие списка "Locations"
+            if (documentSnapshot.exists() && documentSnapshot.contains("Locations")) {
+                List<String> cities = (List<String>) documentSnapshot.get("Locations");
+                // Если список не пустой, берем последний элемент
+                if (cities != null && !cities.isEmpty()) {
+                    currentCity = cities.get(cities.size() - 1);
+                } else {
+                    // Если список пустой, используем город по умолчанию
+                    currentCity = DEFAULT_CITY;
+                }
             } else {
+                // Если документа или поля нет, используем город по умолчанию
                 currentCity = DEFAULT_CITY;
             }
             fetchWeather(currentCity);
-        }).addOnFailureListener(e -> fetchWeather(DEFAULT_CITY));
+        }).addOnFailureListener(e -> {
+            // При ошибке также используем город по умолчанию
+            fetchWeather(DEFAULT_CITY);
+        });
     }
 
     private static class FishingPagerAdapter extends FragmentStateAdapter {
@@ -429,11 +437,7 @@ public class FishingForecastActivity extends AppCompatActivity {
 
             tvSunrise.setText(String.format("%s - %s", SunMoonArcView.formatTo24h(day.astro.sunrise), SunMoonArcView.formatTo24h(day.astro.sunset)));
             tvMoon.setText(String.format(Locale.getDefault(), "%s - %s (%s)", SunMoonArcView.formatTo24h(day.astro.moonrise), SunMoonArcView.formatTo24h(day.astro.moonset), day.astro.moon_illumination));
-
-            // WeatherAPI не предоставляет геомагнитные данные (Kp-index) в своем прогнозе, даже на платных тарифах.
-            // Поэтому здесь мы оставляем заглушку.
             tvGeo.setText("N/A");
-
             tvHumidity.setText(String.format(Locale.getDefault(), "%.0f%%", day.day.avghumidity));
             tvCloud.setText(String.format(Locale.getDefault(), "%d%%", noonHour.cloud));
         }

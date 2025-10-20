@@ -5,35 +5,73 @@
     android:orientation="vertical"
     android:padding="24dp">
 
-    <EditText
-        android:id="@+id/etEditFirstName"
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Редактировать профиль"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary"
+        android:layout_marginBottom="16dp"/>
+
+    <!-- Поле для Имени -->
+    <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Имя"
-        android:inputType="textPersonName" />
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:hint="Имя">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etEditFirstName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+    </com.google.android.material.textfield.TextInputLayout>
 
-    <EditText
-        android:id="@+id/etEditLastName"
+    <!-- Поле для Фамилии -->
+    <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:hint="Фамилия">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etEditLastName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Поле для Возраста -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:hint="Возраст">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etEditAge"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"/>
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- ======================================================= -->
+    <!--     ЭЛЕМЕНТ ДЛЯ ВЫБОРА ПОЛА (ТЕПЕРЬ ЭТО НЕ EditText)      -->
+    <!-- ======================================================= -->
+    <TextView
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:hint="Фамилия"
-        android:inputType="textPersonName" />
+        android:text="Пол"
+        android:textColor="?android:attr/textColorSecondary"/>
 
-    <EditText
-        android:id="@+id/etEditAge"
+    <TextView
+        android:id="@+id/tvGenderSelector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:hint="Возраст"
-        android:inputType="number" />
-
-    <EditText
-        android:id="@+id/etEditGender"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:hint="Пол"
-        android:inputType="text" />
+        android:text="Не указано"
+        android:textSize="18sp"
+        android:padding="16dp"
+        android:background="?attr/editTextBackground"
+        android:clickable="true"
+        android:focusable="true"/>
 
 </LinearLayout>

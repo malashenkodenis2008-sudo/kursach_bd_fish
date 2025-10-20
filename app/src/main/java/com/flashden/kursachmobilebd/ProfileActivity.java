@@ -26,7 +26,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
@@ -38,8 +38,6 @@ import com.canhub.cropper.CropImageContract;
 import com.canhub.cropper.CropImageContractOptions;
 import com.canhub.cropper.CropImageOptions;
 import com.canhub.cropper.CropImageView;
-import com.google.android.gms.tasks.OnFailureListener;
-import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
@@ -55,14 +53,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 public class ProfileActivity extends AppCompatActivity {
 
     private static final String PROFILE_COLLECTION = "aditional_information_for_user";
-    // =======================================================
-    //     ВОТ ГЛАВНОЕ ИЗМЕНЕНИЕ: Новое имя коллекции
-    // =======================================================
     private static final String COUNTERS_COLLECTION = "Auto_increment_schetchik_add_inf";
     private static final String PROFILE_COUNTER_DOC = "profile_counter";
 
@@ -72,7 +66,10 @@ public class ProfileActivity extends AppCompatActivity {
 
     private ImageView ivProfileImage;
     private TextView tvProfileName, tvProfileEmail;
-    private EditText etProfileUsername, etProfileFirstName, etProfileLastName, etProfileAge, etProfileGender;
+
+    // <<< ИЗМЕНЕНИЕ: Тип поля для пола изменен
+    private EditText etProfileUsername, etProfileFirstName, etProfileLastName, etProfileAge;
+    private TextView tvProfileGender;
 
     private boolean isEditMode = false;
     private MenuItem editMenuItem;
@@ -128,7 +125,9 @@ public class ProfileActivity extends AppCompatActivity {
         etProfileFirstName = findViewById(R.id.etProfileFirstName);
         etProfileLastName = findViewById(R.id.etProfileLastName);
         etProfileAge = findViewById(R.id.etProfileAge);
-        etProfileGender = findViewById(R.id.etProfileGender);
+
+        // <<< ИЗМЕНЕНИЕ: Находим TextView для пола
+        tvProfileGender = findViewById(R.id.tvProfileGender);
 
         loadUserData();
         setFieldsEditable(false);
@@ -185,11 +184,14 @@ public class ProfileActivity extends AppCompatActivity {
         etProfileFirstName.setText(userDataManager.firstName);
         etProfileLastName.setText(userDataManager.lastName);
         etProfileAge.setText(userDataManager.age);
-        etProfileGender.setText(userDataManager.gender);
+
+        // <<< ИЗМЕНЕНИЕ: Отображаем "Не указано", если поле пола пустое
+        String gender = userDataManager.gender;
+        tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
 
         if (!TextUtils.isEmpty(userDataManager.firstName)) {
             tvProfileName.setText(userDataManager.firstName);
-        } else {
+        } else if (!TextUtils.isEmpty(userDataManager.username)) {
             tvProfileName.setText(userDataManager.username);
         }
     }
@@ -202,14 +204,20 @@ public class ProfileActivity extends AppCompatActivity {
         final String firstName = etProfileFirstName.getText().toString().trim();
         final String lastName = etProfileLastName.getText().toString().trim();
         final String age = etProfileAge.getText().toString().trim();
-        final String gender = etProfileGender.getText().toString().trim();
+
+        // <<< ИЗМЕНЕНИЕ: Получаем данные из TextView
+        String gender = tvProfileGender.getText().toString().trim();
+        if (gender.equals("Не указано")) {
+            gender = "";
+        }
+        final String finalGender = gender;
 
         // Обновляем локальные данные
         userDataManager.username = newUsername;
         userDataManager.firstName = firstName;
         userDataManager.lastName = lastName;
         userDataManager.age = age;
-        userDataManager.gender = gender;
+        userDataManager.gender = finalGender;
 
         // Обновляем никнейм в коллекции Users
         if (!TextUtils.isEmpty(newUsername)) {
@@ -227,29 +235,21 @@ public class ProfileActivity extends AppCompatActivity {
             additionalInfo.put("firstName", firstName);
             additionalInfo.put("lastName", lastName);
             additionalInfo.put("age", age);
-            additionalInfo.put("gender", gender);
+            additionalInfo.put("gender", finalGender);
             additionalInfo.put("email", user.getEmail());
 
-            // Проверяем, есть ли у пользователя уже profile_id
             if (!profileSnap.contains("profile_id")) {
-                // Если ID нет, значит это первая запись. Генерируем новый ID.
                 Long lastId = counterSnap.getLong("last_id");
                 if (lastId == null) {
-                    throw new FirebaseFirestoreException("Документ-счетчик не найден или поле last_id отсутствует!", FirebaseFirestoreException.Code.ABORTED);
+                    throw new FirebaseFirestoreException("Документ-счетчик не найден!", FirebaseFirestoreException.Code.ABORTED);
                 }
                 long newProfileId = lastId + 1;
-
-                // Добавляем новый ID в данные пользователя
                 additionalInfo.put("profile_id", newProfileId);
-
-                // Обновляем счетчик в базе
                 transaction.update(counterDocRef, "last_id", newProfileId);
             }
 
-            // Сохраняем/обновляем все данные профиля
             transaction.set(profileDocRef, additionalInfo, SetOptions.merge());
-
-            return null; // Транзакция завершена успешно
+            return null;
         }).addOnSuccessListener(aVoid -> {
             Log.d("Firestore", "Транзакция сохранения профиля успешно завершена.");
             displayUserData();
@@ -259,10 +259,46 @@ public class ProfileActivity extends AppCompatActivity {
         });
     }
 
+    // <<< ИЗМЕНЕНИЕ: Метод обновлен для работы с TextView для пола
+    private void setFieldsEditable(boolean editable) {
+        etProfileUsername.setEnabled(editable);
+        etProfileFirstName.setEnabled(editable);
+        etProfileLastName.setEnabled(editable);
+        etProfileAge.setEnabled(editable);
+
+        if (editable) {
+            tvProfileGender.setOnClickListener(v -> showGenderSelectionDialog());
+        } else {
+            tvProfileGender.setOnClickListener(null);
+        }
+
+        if (editMenuItem != null) {
+            editMenuItem.setIcon(editable ? R.drawable.ic_profile_save : R.drawable.ic_profile_edit);
+            if (editMenuItem.getIcon() != null) {
+                DrawableCompat.setTint(editMenuItem.getIcon(), Color.WHITE);
+            }
+        }
+    }
+
+    // <<< НОВЫЙ МЕТОД: Показывает диалог выбора пола
+    private void showGenderSelectionDialog() {
+        final CharSequence[] items = {"Мужской", "Женский", "Не указывать"};
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Выберите пол");
+        builder.setItems(items, (dialog, which) -> {
+            if (which == 2) {
+                tvProfileGender.setText("Не указано");
+            } else {
+                tvProfileGender.setText(items[which]);
+            }
+        });
+        builder.show();
+    }
+
+    // Остальной код остается без изменений...
     private void saveImageLocally(Uri sourceUri) {
         File outputFile = getLocalProfileImageFile();
         if (outputFile == null) return;
-
         try (InputStream inputStream = getContentResolver().openInputStream(sourceUri)) {
             try (OutputStream outputStream = new FileOutputStream(outputFile)) {
                 byte[] buf = new byte[1024];
@@ -307,39 +343,17 @@ public class ProfileActivity extends AppCompatActivity {
         cropImageLauncher.launch(contractOptions);
     }
 
-    private void setFieldsEditable(boolean editable) {
-        etProfileUsername.setEnabled(editable);
-        etProfileFirstName.setEnabled(editable);
-        etProfileLastName.setEnabled(editable);
-        etProfileAge.setEnabled(editable);
-        etProfileGender.setEnabled(editable);
-
-        if (editMenuItem != null) {
-            editMenuItem.setIcon(editable ? R.drawable.ic_profile_save : R.drawable.ic_profile_edit);
-
-            if (editMenuItem.getIcon() != null) {
-                DrawableCompat.setTint(editMenuItem.getIcon(), Color.WHITE);
-            }
-        }
-
-        if (editable) {
-            etProfileUsername.requestFocus();
-        }
-    }
-
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.profile_menu, menu);
         editMenuItem = menu.findItem(R.id.action_edit);
         MenuItem moreMenuItem = menu.findItem(R.id.action_more);
-
         if (editMenuItem != null && editMenuItem.getIcon() != null) {
             DrawableCompat.setTint(editMenuItem.getIcon(), Color.WHITE);
         }
         if (moreMenuItem != null && moreMenuItem.getIcon() != null) {
             DrawableCompat.setTint(moreMenuItem.getIcon(), Color.WHITE);
         }
-
         return true;
     }
 
@@ -420,9 +434,7 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
         Drawable drawable = ivProfileImage.getDrawable();
-        if (drawable == null) {
-            return;
-        }
+        if (drawable == null) return;
         Bitmap bitmap = getBitmapFromDrawable(drawable);
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, "profile_image_" + System.currentTimeMillis() + ".jpg");

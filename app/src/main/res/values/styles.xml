@@ -48,4 +48,43 @@
         <item name="android:layout_alignParentStart">true</item>
         <item name="android:layout_centerVertical">true</item> <!-- <<< ДОБАВЛЕНО ДЛЯ ВЫРАВНИВАНИЯ -->
     </style>
+
+
+    <style name="ProfileSectionHeader" parent="Widget.AppCompat.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#80FFFFFF</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <!-- Стиль для подписей (Имя, Фамилия, и т.д.) -->
+    <style name="ProfileLabel" parent="Widget.AppCompat.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#80FFFFFF</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Стиль для значений (текст пользователя) -->
+    <style name="ProfileValue" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textColorHint">#80FFFFFF</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+    </style>
+
+    <!-- Стиль для разделительной линии -->
+    <style name="ProfileDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">#40FFFFFF</item>
+    </style>
+
 </resources>
