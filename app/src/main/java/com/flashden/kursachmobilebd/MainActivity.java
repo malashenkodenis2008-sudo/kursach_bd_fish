@@ -136,6 +136,8 @@ public class MainActivity extends AppCompatActivity {
                 // Ничего не делаем, мы уже здесь
             } else if (id == R.id.nav_fishing) {
                 startActivity(new Intent(MainActivity.this, FishingForecastActivity.class));
+            } else if (id == R.id.nav_camera) { // <-- ВОТ ГЛАВНОЕ ИЗМЕНЕНИЕ
+                startActivity(new Intent(MainActivity.this, SmartCameraActivity.class));
             }
 
             drawerLayout.closeDrawer(GravityCompat.START);
@@ -195,25 +197,19 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // =======================================================
-    //     ВОТ ГЛАВНОЕ ИЗМЕНЕНИЕ: Новая логика загрузки
-    // =======================================================
     private void checkLastSelectedCityAndFetchWeather() {
         if (mAuth.getCurrentUser() != null) {
             DocumentReference docRef = db.collection("user_cities").document(mAuth.getCurrentUser().getUid());
             docRef.get().addOnSuccessListener(documentSnapshot -> {
                 if (documentSnapshot.exists() && documentSnapshot.contains("cities")) {
                     List<String> cities = (List<String>) documentSnapshot.get("cities");
-                    // Если список городов не пуст, берем последний добавленный город
                     if (cities != null && !cities.isEmpty()) {
                         String lastCityInList = cities.get(cities.size() - 1);
                         fetchWeather(lastCityInList);
                     } else {
-                        // Если список городов пуст, используем город по умолчанию
                         fetchWeather(DEFAULT_CITY);
                     }
                 } else {
-                    // Если документа или поля "cities" нет, используем город по умолчанию
                     fetchWeather(DEFAULT_CITY);
                 }
             }).addOnFailureListener(e -> fetchWeather(DEFAULT_CITY));

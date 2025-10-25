@@ -85,7 +85,6 @@ public class FishingForecastActivity extends AppCompatActivity {
     private String currentFish = "Голавль";
     private WeatherApiResponse lastWeatherResponse;
 
-    // <<< ИЗМЕНЕНИЕ: В колбэке убран вызов saveSelectedCity
     private final ActivityResultLauncher<Intent> locationsLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -93,7 +92,6 @@ public class FishingForecastActivity extends AppCompatActivity {
                     String selectedCity = result.getData().getStringExtra("selected_city");
                     if (selectedCity != null) {
                         fetchWeather(selectedCity);
-                        // Вызов saveSelectedCity() удален отсюда
                     }
                 }
             });
@@ -173,16 +171,31 @@ public class FishingForecastActivity extends AppCompatActivity {
 
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_fishing);
+
+        // =======================================================
+        //     ГЛАВНОЕ ИЗМЕНЕНИЕ ЗДЕСЬ
+        // =======================================================
+        // Делаем активным пункт "Прогноз клева" при открытии экрана
+        navigationView.setCheckedItem(R.id.nav_fishing);
+
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_profile) {
                 startActivity(new Intent(this, ProfileActivity.class));
             } else if (id == R.id.nav_weather) {
+                // Закрываем текущий экран и возвращаемся на главный
                 finish();
+            } else if (id == R.id.nav_fishing) {
+                // Ничего не делаем, мы уже здесь
+            } else if (id == R.id.nav_camera) {
+                // ДОБАВЛЕН ПЕРЕХОД НА ЭКРАН УМНОЙ КАМЕРЫ
+                startActivity(new Intent(this, SmartCameraActivity.class));
             }
+
             drawerLayout.closeDrawer(GravityCompat.START);
             return true;
         });
+        // =======================================================
     }
 
     private void setupFishSelectionDrawer() {
@@ -313,10 +326,6 @@ public class FishingForecastActivity extends AppCompatActivity {
         viewPager.setCurrentItem(0, false);
     }
 
-    // <<< ИЗМЕНЕНИЕ: Метод saveSelectedCity() полностью удален, так как он больше не нужен
-    // private void saveSelectedCity(String city) { ... }
-
-    // <<< ИЗМЕНЕНИЕ: Логика загрузки изменена, чтобы брать последний город из списка Locations
     private void loadLastSelectedCity() {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) {
@@ -325,23 +334,18 @@ public class FishingForecastActivity extends AppCompatActivity {
         }
         DocumentReference docRef = db.collection(FB_COLLECTION).document(user.getUid());
         docRef.get().addOnSuccessListener(documentSnapshot -> {
-            // Проверяем наличие списка "Locations"
             if (documentSnapshot.exists() && documentSnapshot.contains("Locations")) {
                 List<String> cities = (List<String>) documentSnapshot.get("Locations");
-                // Если список не пустой, берем последний элемент
                 if (cities != null && !cities.isEmpty()) {
                     currentCity = cities.get(cities.size() - 1);
                 } else {
-                    // Если список пустой, используем город по умолчанию
                     currentCity = DEFAULT_CITY;
                 }
             } else {
-                // Если документа или поля нет, используем город по умолчанию
                 currentCity = DEFAULT_CITY;
             }
             fetchWeather(currentCity);
         }).addOnFailureListener(e -> {
-            // При ошибке также используем город по умолчанию
             fetchWeather(DEFAULT_CITY);
         });
     }

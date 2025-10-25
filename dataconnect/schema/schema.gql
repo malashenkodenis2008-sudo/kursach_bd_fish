@@ -1,0 +1,41 @@
+# Пользовательский тип для пола
+enum GenderEnum {
+  male
+  female
+  other
+}
+
+# --- Таблица пользователей ---
+# Указываем, что тип Users соответствует таблице users
+type Users @table(name: "users") {
+  # Имена полей в camelCase автоматически переводятся в snake_case
+  # documentId -> document_id
+  documentId: String!
+  email: String!
+  password: String!
+  username: String!
+}
+
+# --- Таблица с дополнительной информацией о пользователе ---
+type AdditionalInformationForUser @table(name: "additional_information_for_user") {
+  profileId: String!
+  documentId: String
+  age: Int
+  gender: GenderEnum
+  firstname: String
+  lastname: String
+}
+
+# --- Таблица для прогноза клева ---
+type PrognozKlev @table(name: "prognoz_klev") {
+  idPrognozKlev: String!
+  documentId: String
+  locations: String
+}
+
+# --- Таблица со списком городов пользователя ---
+type UserCities @table(name: "user_cities") {
+  idWeather: String!
+  documentId: String
+  cities: String
+}
