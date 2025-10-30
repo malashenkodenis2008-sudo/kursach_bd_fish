@@ -33,7 +33,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.WindowCompat;
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.signature.ObjectKey;
 import com.canhub.cropper.CropImageContract;
 import com.canhub.cropper.CropImageContractOptions;
 import com.canhub.cropper.CropImageOptions;
@@ -46,10 +45,9 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -62,12 +60,11 @@ public class ProfileActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
+    private StorageReference storageReference; // <-- Для Firebase Storage
     private UserDataManager userDataManager;
 
     private ImageView ivProfileImage;
     private TextView tvProfileName, tvProfileEmail;
-
-    // <<< ИЗМЕНЕНИЕ: Тип поля для пола изменен
     private EditText etProfileUsername, etProfileFirstName, etProfileLastName, etProfileAge;
     private TextView tvProfileGender;
 
@@ -79,8 +76,8 @@ public class ProfileActivity extends AppCompatActivity {
                 if (result.isSuccessful()) {
                     Uri croppedUri = result.getUriContent();
                     if (croppedUri != null) {
-                        saveImageLocally(croppedUri);
-                        loadLocalProfileImage();
+                        // Загружаем фото в Firebase вместо локального сохранения
+                        uploadImageToFirebase(croppedUri);
                     }
                 } else {
                     Exception error = result.getError();
@@ -117,6 +114,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
+        storageReference = FirebaseStorage.getInstance().getReference(); // <-- Инициализация Storage
 
         ivProfileImage = findViewById(R.id.ivProfileImage);
         tvProfileName = findViewById(R.id.tvProfileName);
@@ -125,52 +123,87 @@ public class ProfileActivity extends AppCompatActivity {
         etProfileFirstName = findViewById(R.id.etProfileFirstName);
         etProfileLastName = findViewById(R.id.etProfileLastName);
         etProfileAge = findViewById(R.id.etProfileAge);
-
-        // <<< ИЗМЕНЕНИЕ: Находим TextView для пола
         tvProfileGender = findViewById(R.id.tvProfileGender);
 
         loadUserData();
         setFieldsEditable(false);
     }
 
+    // Метод для загрузки изображения в Firebase Storage
+    private void uploadImageToFirebase(Uri imageUri) {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        // Создаем ссылку на файл в Storage: profile_images/UID.jpg
+        StorageReference fileRef = storageReference.child("profile_images").child(user.getUid() + ".jpg");
+
+        Toast.makeText(this, "Загрузка фото...", Toast.LENGTH_SHORT).show();
+        fileRef.putFile(imageUri)
+                .addOnSuccessListener(taskSnapshot -> {
+                    // После успешной загрузки файла, получаем его публичный URL
+                    fileRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                        String imageUrl = uri.toString();
+                        // Сохраняем этот URL в Firestore
+                        saveImageUrlToFirestore(imageUrl);
+                    });
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Ошибка загрузки фото", Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    // Метод для сохранения URL в Firestore
+    private void saveImageUrlToFirestore(String url) {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        DocumentReference docRef = db.collection(PROFILE_COLLECTION).document(user.getUid());
+        Map<String, Object> data = new HashMap<>();
+        data.put("profileImageUrl", url); // Наша новая колонка
+
+        docRef.set(data, SetOptions.merge())
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(ProfileActivity.this, "Фото профиля обновлено", Toast.LENGTH_SHORT).show();
+                    // Перезагружаем изображение в ImageView уже по новой ссылке
+                    Glide.with(ProfileActivity.this).load(url).into(ivProfileImage);
+                });
+    }
+
+    // Теперь загружаем URL из Firestore
+    private void loadProfileImage() {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) {
+            ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
+            return;
+        }
+
+        db.collection(PROFILE_COLLECTION).document(user.getUid()).get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
+                        String imageUrl = documentSnapshot.getString("profileImageUrl");
+                        if (imageUrl != null && !imageUrl.isEmpty()) {
+                            Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfileImage);
+                        } else {
+                            ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
+                        }
+                    } else {
+                        ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
+                    }
+                })
+                .addOnFailureListener(e -> ivProfileImage.setImageResource(R.drawable.ic_menu_profile));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        displayUserData();
-    }
-
-    private File getLocalProfileImageFile() {
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user == null) {
-            return null;
-        }
-        return new File(getFilesDir(), user.getUid() + ".jpg");
+        loadUserData(); // Обновляем данные при возвращении на экран
     }
 
     private void loadUserData() {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            loadLocalProfileImage();
-
-            if (userDataManager.username != null) {
-                displayUserData();
-                return;
-            }
-
-            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
-                if (userDoc.exists()) {
-                    userDataManager.username = userDoc.getString("username");
-                }
-                db.collection(PROFILE_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
-                    if (additionalInfoDoc.exists()) {
-                        userDataManager.firstName = additionalInfoDoc.getString("firstName");
-                        userDataManager.lastName = additionalInfoDoc.getString("lastName");
-                        userDataManager.age = additionalInfoDoc.getString("age");
-                        userDataManager.gender = additionalInfoDoc.getString("gender");
-                    }
-                    displayUserData();
-                });
-            });
+            loadProfileImage(); // Этот метод теперь загружает из сети
+            displayUserData(); // Отображаем текстовые данные
         }
     }
 
@@ -180,12 +213,11 @@ public class ProfileActivity extends AppCompatActivity {
             tvProfileEmail.setText(user.getEmail());
         }
 
+        // Сначала пытаемся показать уже загруженные данные
         etProfileUsername.setText(userDataManager.username);
         etProfileFirstName.setText(userDataManager.firstName);
         etProfileLastName.setText(userDataManager.lastName);
         etProfileAge.setText(userDataManager.age);
-
-        // <<< ИЗМЕНЕНИЕ: Отображаем "Не указано", если поле пола пустое
         String gender = userDataManager.gender;
         tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
 
@@ -193,6 +225,36 @@ public class ProfileActivity extends AppCompatActivity {
             tvProfileName.setText(userDataManager.firstName);
         } else if (!TextUtils.isEmpty(userDataManager.username)) {
             tvProfileName.setText(userDataManager.username);
+        }
+
+        // Затем запускаем фоновую загрузку/обновление данных
+        if (user != null) {
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
+                if (userDoc.exists()) {
+                    userDataManager.username = userDoc.getString("username");
+                    etProfileUsername.setText(userDataManager.username);
+                }
+                db.collection(PROFILE_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
+                    if (additionalInfoDoc.exists()) {
+                        userDataManager.firstName = additionalInfoDoc.getString("firstName");
+                        userDataManager.lastName = additionalInfoDoc.getString("lastName");
+                        userDataManager.age = additionalInfoDoc.getString("age");
+                        userDataManager.gender = additionalInfoDoc.getString("gender");
+
+                        etProfileFirstName.setText(userDataManager.firstName);
+                        etProfileLastName.setText(userDataManager.lastName);
+                        etProfileAge.setText(userDataManager.age);
+                        String loadedGender = userDataManager.gender;
+                        tvProfileGender.setText(TextUtils.isEmpty(loadedGender) ? "Не указано" : loadedGender);
+
+                        if (!TextUtils.isEmpty(userDataManager.firstName)) {
+                            tvProfileName.setText(userDataManager.firstName);
+                        } else if (!TextUtils.isEmpty(userDataManager.username)) {
+                            tvProfileName.setText(userDataManager.username);
+                        }
+                    }
+                });
+            });
         }
     }
 
@@ -204,22 +266,18 @@ public class ProfileActivity extends AppCompatActivity {
         final String firstName = etProfileFirstName.getText().toString().trim();
         final String lastName = etProfileLastName.getText().toString().trim();
         final String age = etProfileAge.getText().toString().trim();
-
-        // <<< ИЗМЕНЕНИЕ: Получаем данные из TextView
         String gender = tvProfileGender.getText().toString().trim();
         if (gender.equals("Не указано")) {
             gender = "";
         }
         final String finalGender = gender;
 
-        // Обновляем локальные данные
         userDataManager.username = newUsername;
         userDataManager.firstName = firstName;
         userDataManager.lastName = lastName;
         userDataManager.age = age;
         userDataManager.gender = finalGender;
 
-        // Обновляем никнейм в коллекции Users
         if (!TextUtils.isEmpty(newUsername)) {
             db.collection("Users").document(user.getUid()).update("username", newUsername);
         }
@@ -259,7 +317,6 @@ public class ProfileActivity extends AppCompatActivity {
         });
     }
 
-    // <<< ИЗМЕНЕНИЕ: Метод обновлен для работы с TextView для пола
     private void setFieldsEditable(boolean editable) {
         etProfileUsername.setEnabled(editable);
         etProfileFirstName.setEnabled(editable);
@@ -280,7 +337,6 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
-    // <<< НОВЫЙ МЕТОД: Показывает диалог выбора пола
     private void showGenderSelectionDialog() {
         final CharSequence[] items = {"Мужской", "Женский", "Не указывать"};
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -293,37 +349,6 @@ public class ProfileActivity extends AppCompatActivity {
             }
         });
         builder.show();
-    }
-
-    // Остальной код остается без изменений...
-    private void saveImageLocally(Uri sourceUri) {
-        File outputFile = getLocalProfileImageFile();
-        if (outputFile == null) return;
-        try (InputStream inputStream = getContentResolver().openInputStream(sourceUri)) {
-            try (OutputStream outputStream = new FileOutputStream(outputFile)) {
-                byte[] buf = new byte[1024];
-                int len;
-                while ((len = inputStream.read(buf)) > 0) {
-                    outputStream.write(buf, 0, len);
-                }
-                Toast.makeText(this, "Фото профиля обновлено", Toast.LENGTH_SHORT).show();
-            }
-        } catch (Exception e) {
-            Log.e("SaveImageLocally", "Ошибка сохранения фото: ", e);
-            Toast.makeText(this, "Не удалось сохранить фото", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void loadLocalProfileImage() {
-        File imageFile = getLocalProfileImageFile();
-        if (imageFile != null && imageFile.exists()) {
-            Glide.with(this)
-                    .load(imageFile)
-                    .signature(new ObjectKey(imageFile.lastModified()))
-                    .into(ivProfileImage);
-        } else {
-            ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
-        }
     }
 
     private void openGallery() {
@@ -427,14 +452,15 @@ public class ProfileActivity extends AppCompatActivity {
             }
         }
     }
+
+    // Метод saveImageToGallery больше не использует локальный файл, а загружает из сети
     private void saveImageToGallery() {
-        File imageFile = getLocalProfileImageFile();
-        if (imageFile == null || !imageFile.exists()) {
+        Drawable drawable = ivProfileImage.getDrawable();
+        if (drawable == null || drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() == null) {
             Toast.makeText(this, "Изображение еще не загружено", Toast.LENGTH_SHORT).show();
             return;
         }
-        Drawable drawable = ivProfileImage.getDrawable();
-        if (drawable == null) return;
+
         Bitmap bitmap = getBitmapFromDrawable(drawable);
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, "profile_image_" + System.currentTimeMillis() + ".jpg");

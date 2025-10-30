@@ -29,7 +29,6 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.signature.ObjectKey;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.material.navigation.NavigationView;
@@ -38,7 +37,6 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,7 +49,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String API_KEY = "6221911f4a64498591173144251310";
+    private static final String API_KEY = "4ea12750e83341aeb38184051252810";
     private static final String DEFAULT_CITY = "Минск";
     private static final String COLLECTION_NAME = "aditional_information_for_user";
 
@@ -59,6 +57,7 @@ public class MainActivity extends AppCompatActivity {
 
     private int currentVideoId = 0;
     private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
     private TextView tvCityName, tvCurrentTemp, tvDescription, tvMinMaxTemp;
     private SunMoonArcView sunMoonArcView;
     private TextView tvSunriseTime, tvSunsetTime, tvMoonriseTime, tvMoonsetTime;
@@ -104,7 +103,7 @@ public class MainActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
         drawerLayout = findViewById(R.id.drawer_layout);
-        NavigationView navigationView = findViewById(R.id.nav_view);
+        navigationView = findViewById(R.id.nav_view);
         ImageButton btnMenu = findViewById(R.id.btnMenu);
         ImageButton btnLocations = findViewById(R.id.btnLocations);
 
@@ -130,16 +129,18 @@ public class MainActivity extends AppCompatActivity {
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
+            item.setChecked(true);
             if (id == R.id.nav_profile) {
                 startActivity(new Intent(MainActivity.this, ProfileActivity.class));
             } else if (id == R.id.nav_weather) {
-                // Ничего не делаем, мы уже здесь
+                // Ничего не делаем
             } else if (id == R.id.nav_fishing) {
                 startActivity(new Intent(MainActivity.this, FishingForecastActivity.class));
-            } else if (id == R.id.nav_camera) { // <-- ВОТ ГЛАВНОЕ ИЗМЕНЕНИЕ
+            } else if (id == R.id.nav_camera) {
                 startActivity(new Intent(MainActivity.this, SmartCameraActivity.class));
+            } else if (id == R.id.nav_collection) {
+                startActivity(new Intent(MainActivity.this, CollectionActivity.class));
             }
-
             drawerLayout.closeDrawer(GravityCompat.START);
             return true;
         });
@@ -177,6 +178,9 @@ public class MainActivity extends AppCompatActivity {
         updateNavHeader();
         if (videoBackground != null && !videoBackground.isPlaying()) {
             videoBackground.start();
+        }
+        if (navigationView != null) {
+            navigationView.setCheckedItem(R.id.nav_weather);
         }
     }
 
@@ -234,7 +238,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateNavHeader() {
-        NavigationView navigationView = findViewById(R.id.nav_view);
         View headerView = navigationView.getHeaderView(0);
         TextView tvUsername = headerView.findViewById(R.id.tvUsername);
         TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
@@ -244,25 +247,28 @@ public class MainActivity extends AppCompatActivity {
         if (user != null) {
             tvUserEmail.setText(user.getEmail());
 
-            File localProfileImageFile = new File(getFilesDir(), user.getUid() + ".jpg");
-            if (localProfileImageFile.exists()) {
-                Glide.with(this)
-                        .load(localProfileImageFile)
-                        .signature(new ObjectKey(localProfileImageFile.lastModified()))
-                        .into(ivProfilePic);
-            } else {
-                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-            }
+            // НОВАЯ ЛОГИКА ЗАГРУЗКИ АВАТАРКИ ИЗ FIRESTORE
+            db.collection(COLLECTION_NAME).document(user.getUid()).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
+                            String imageUrl = documentSnapshot.getString("profileImageUrl");
+                            if (imageUrl != null && !imageUrl.isEmpty()) {
+                                Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+                            } else {
+                                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+                            }
+                        } else {
+                            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+                        }
+                    });
 
-            if (ivProfilePic != null) {
-                ivProfilePic.setOnClickListener(v -> {
-                    Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
-                    startActivity(intent);
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                });
-            }
+            ivProfilePic.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
+                startActivity(intent);
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
 
-            if (userDataManager.username != null) {
+            if (userDataManager.username != null && !userDataManager.username.isEmpty()) {
                 if (!TextUtils.isEmpty(userDataManager.firstName)) {
                     tvUsername.setText(userDataManager.firstName);
                 } else {

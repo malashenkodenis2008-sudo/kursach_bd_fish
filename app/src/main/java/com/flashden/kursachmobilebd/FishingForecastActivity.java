@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,7 +16,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -35,28 +33,19 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
-
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.signature.ObjectKey;
 import com.google.android.material.navigation.NavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.SetOptions;
-
-import java.io.File;
-import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.TimeZone;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -65,7 +54,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class FishingForecastActivity extends AppCompatActivity {
 
-    private static final String API_KEY = "6221911f4a64498591173144251310";
+    private static final String API_KEY = "4ea12750e83341aeb38184051252810";
     private static final String DEFAULT_CITY = "Минск";
     private static final String FB_COLLECTION = "prognoz_klev";
     private static final String USERS_COLLECTION = "Users";
@@ -80,7 +69,6 @@ public class FishingForecastActivity extends AppCompatActivity {
     private UserDataManager userDataManager;
     private ImageButton btnRefresh;
     private Animation rotateAnimation;
-
     private String currentCity = DEFAULT_CITY;
     private String currentFish = "Голавль";
     private WeatherApiResponse lastWeatherResponse;
@@ -122,7 +110,6 @@ public class FishingForecastActivity extends AppCompatActivity {
         setupNavigationDrawer();
         setupFishSelectionDrawer();
         loadLastSelectedCity();
-        updateNavHeader();
     }
 
     @Override
@@ -153,14 +140,11 @@ public class FishingForecastActivity extends AppCompatActivity {
         });
 
         viewPager.setUserInputEnabled(true);
-
         btnMenu.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
-
         btnSearch.setOnClickListener(v -> {
             Intent intent = new Intent(FishingForecastActivity.this, SelectLocationActivity.class);
             locationsLauncher.launch(intent);
         });
-
         btnSelectFish.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.END));
     }
 
@@ -171,31 +155,23 @@ public class FishingForecastActivity extends AppCompatActivity {
 
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_fishing);
-
-        // =======================================================
-        //     ГЛАВНОЕ ИЗМЕНЕНИЕ ЗДЕСЬ
-        // =======================================================
-        // Делаем активным пункт "Прогноз клева" при открытии экрана
         navigationView.setCheckedItem(R.id.nav_fishing);
-
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_profile) {
                 startActivity(new Intent(this, ProfileActivity.class));
             } else if (id == R.id.nav_weather) {
-                // Закрываем текущий экран и возвращаемся на главный
                 finish();
             } else if (id == R.id.nav_fishing) {
-                // Ничего не делаем, мы уже здесь
+                // Ничего не делаем
             } else if (id == R.id.nav_camera) {
-                // ДОБАВЛЕН ПЕРЕХОД НА ЭКРАН УМНОЙ КАМЕРЫ
                 startActivity(new Intent(this, SmartCameraActivity.class));
+            } else if (id == R.id.nav_collection) {
+                startActivity(new Intent(this, CollectionActivity.class));
             }
-
             drawerLayout.closeDrawer(GravityCompat.START);
             return true;
         });
-        // =======================================================
     }
 
     private void setupFishSelectionDrawer() {
@@ -224,12 +200,22 @@ public class FishingForecastActivity extends AppCompatActivity {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
             tvUserEmail.setText(user.getEmail());
-            File localProfileImageFile = new File(getFilesDir(), user.getUid() + ".jpg");
-            if (localProfileImageFile.exists()) {
-                Glide.with(this).load(localProfileImageFile).signature(new ObjectKey(localProfileImageFile.lastModified())).into(ivProfilePic);
-            } else {
-                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-            }
+
+            // НОВАЯ ЛОГИКА ЗАГРУЗКИ АВАТАРКИ ИЗ FIRESTORE
+            db.collection(ADDITIONAL_INFO_COLLECTION).document(user.getUid()).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
+                            String imageUrl = documentSnapshot.getString("profileImageUrl");
+                            if (imageUrl != null && !imageUrl.isEmpty()) {
+                                Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+                            } else {
+                                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+                            }
+                        } else {
+                            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+                        }
+                    });
+
             ivProfilePic.setOnClickListener(v -> {
                 startActivity(new Intent(FishingForecastActivity.this, ProfileActivity.class));
                 drawerLayout.closeDrawer(GravityCompat.START);

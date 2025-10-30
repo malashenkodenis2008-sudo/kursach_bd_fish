@@ -19,4 +19,16 @@
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="android:fontFamily">@font/montserrat</item>
     </style>
+
+
+
+    <style name="Theme.KursachMobileBD.Light.AddCatch" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <!-- Цвет статус-бара -->
+        <item name="colorPrimaryVariant">#FAFAFA</item> <!-- Используем цвет фона AppBar -->
+        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- Делаем иконки в статус-баре темными -->
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+    </style>
+
+
 </resources>
