@@ -9,14 +9,12 @@
 
     <!-- Основной контент -->
     <LinearLayout
+        android:id="@+id/main_content_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:background="#F4F6F9">
 
-        <!-- ======================================================= -->
-        <!--     ВОТ ПОЛНОСТЬЮ ПЕРЕДЕЛАННАЯ ВЕРХНЯЯ ПАНЕЛЬ         -->
-        <!-- ======================================================= -->
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar_collection"
             android:layout_width="match_parent"
@@ -71,31 +69,44 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </androidx.appcompat.widget.Toolbar>
-        <!-- ======================================================= -->
 
-
-        <!-- Сообщение "Нет улова" по центру -->
-        <LinearLayout
-            android:id="@+id/empty_state_layout"
+        <!-- Контейнер для списка и заглушки -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center">
+            android:layout_weight="1">
 
-            <ImageView
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:src="@drawable/ic_fish_placeholder_gray"/>
+            <!-- RecyclerView для отображения улова -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvCatches"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone"
+                tools:listitem="@layout/item_catch_card"/>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Нет улова"
-                android:textColor="#90A4AE"
-                android:textSize="18sp"
-                android:layout_marginTop="16dp"/>
-        </LinearLayout>
+            <!-- Сообщение "Нет улова" по центру -->
+            <LinearLayout
+                android:id="@+id/empty_state_layout"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:visibility="visible">
+
+                <ImageView
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:src="@drawable/ic_fish_placeholder_gray"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Нет улова"
+                    android:textColor="#90A4AE"
+                    android:textSize="18sp"
+                    android:layout_marginTop="16dp"/>
+            </LinearLayout>
+        </FrameLayout>
 
     </LinearLayout>
 

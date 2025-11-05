@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/add_catch_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -9,6 +10,7 @@
     tools:context=".AddCatchActivity">
 
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#FAFAFA"
@@ -61,6 +63,7 @@
         android:layout_height="match_parent">
 
         <LinearLayout
+            android:id="@+id/scroll_content_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -282,15 +285,17 @@
                 android:textColor="@color/light_text_secondary"
                 android:textSize="13sp"/>
             <EditText
+                android:id="@+id/etNotes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bottom_line_edittext"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"
-                android:inputType="text"
+                android:inputType="textCapSentences|textMultiLine"
+                android:hint="Добавьте примечание..."
                 android:textColor="@color/light_text_primary"
-                android:textSize="17sp"
-                android:layout_marginBottom="16dp"/>
+                android:textColorHint="@color/light_text_secondary"
+                android:textSize="17sp"/>
 
         </LinearLayout>
     </ScrollView>

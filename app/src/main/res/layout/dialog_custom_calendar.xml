@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@android:color/white">
+
+    <!-- Синий заголовок -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:background="@color/light_accent"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/tvSelectedYear"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            tools:text="2025"/>
+
+        <TextView
+            android:id="@+id/tvSelectedDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/tvSelectedYear"
+            android:textColor="@android:color/white"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            tools:text="ПТ, 31 ОКТ."/>
+    </RelativeLayout>
+
+    <!-- Управление месяцем -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingVertical="8dp"
+        android:paddingHorizontal="16dp">
+
+        <TextView
+            android:id="@+id/tvCurrentMonthYear"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:textColor="@android:color/black"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            tools:text="Октябрь 2025 г."/>
+
+        <ImageButton
+            android:id="@+id/btnPrevMonth"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@android:color/black"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_toStartOf="@id/tvCurrentMonthYear"
+            android:layout_marginEnd="32dp"/>
+
+        <ImageButton
+            android:id="@+id/btnNextMonth"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_arrow_forward"
+            app:tint="@android:color/black"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_toEndOf="@id/tvCurrentMonthYear"
+            android:layout_marginStart="32dp"/>
+    </RelativeLayout>
+
+    <!-- Дни недели -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+        <TextView style="@style/CalendarDayOfWeek" android:text="ПН"/>
+        <TextView style="@style/CalendarDayOfWeek" android:text="ВТ"/>
+        <TextView style="@style/CalendarDayOfWeek" android:text="СР"/>
+        <TextView style="@style/CalendarDayOfWeek" android:text="ЧТ"/>
+        <TextView style="@style/CalendarDayOfWeek" android:text="ПТ"/>
+        <TextView style="@style/CalendarDayOfWeek" android:text="СБ"/>
+        <TextView style="@style/CalendarDayOfWeek" android:text="ВС"/>
+    </LinearLayout>
+
+    <!-- Сетка с днями -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvCalendarGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="12dp"
+        tools:listitem="@layout/item_calendar_day"/>
+
+    <!-- Кнопки -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:padding="16dp">
+        <Button
+            android:id="@+id/btnCancel"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ОТМЕНА"
+            android:textColor="@color/light_accent"/>
+        <Button
+            android:id="@+id/btnOk"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="OK"
+            android:textColor="@color/light_accent"/>
+    </LinearLayout>
+</LinearLayout>

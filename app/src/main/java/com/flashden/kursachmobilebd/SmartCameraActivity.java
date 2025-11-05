@@ -1,12 +1,15 @@
 package com.flashden.kursachmobilebd;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
@@ -27,27 +30,36 @@ import androidx.camera.view.PreviewView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+// <-- ДОБАВЛЯЕМ НУЖНЫЕ ИМПОРТЫ
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+// <-- КОНЕЦ ИМПОРТОВ
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class SmartCameraActivity extends AppCompatActivity {
 
+    private static final String TAG = "SmartCameraActivity";
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 100;
 
     // View элементы
     private PreviewView previewView;
     private ImageButton flashButton;
     private ImageButton switchCameraButton;
-    private View captureButton; // Используем View, чтобы не было проблем с типом
-    private LinearLayout photosButton; // <-- Находим кнопку галереи
+    private View captureButton;
+    private LinearLayout photosButton;
 
     // Элементы экрана результата
     private ConstraintLayout resultOverlay;
@@ -65,20 +77,15 @@ public class SmartCameraActivity extends AppCompatActivity {
     // Логика распознавания
     private FishIdentifier fishIdentifier;
     private ExecutorService executorService;
+    private Bitmap lastCapturedBitmap;
 
-    // =======================================================
-    //     ГЛАВНОЕ ИЗМЕНЕНИЕ №1: ЗАПУСК ГАЛЕРЕИ
-    // =======================================================
-    // Создаем "лончер" для открытия галереи и получения результата
+    // Лаунчер для галереи
     private final ActivityResultLauncher<String> galleryLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
             uri -> {
-                // Этот код выполнится, когда пользователь выберет картинку
                 if (uri != null) {
                     try {
-                        // Конвертируем полученный адрес картинки (URI) в Bitmap
                         Bitmap bitmap = MediaStore.Images.Media.getBitmap(this.getContentResolver(), uri);
-                        // Запускаем процесс распознавания и отображения результата
                         processAndShowResult(bitmap);
                     } catch (IOException e) {
                         Toast.makeText(this, "Не удалось загрузить изображение", Toast.LENGTH_SHORT).show();
@@ -87,7 +94,6 @@ public class SmartCameraActivity extends AppCompatActivity {
                 }
             }
     );
-    // =======================================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -97,14 +103,13 @@ public class SmartCameraActivity extends AppCompatActivity {
         setContentView(R.layout.activity_smart_camera);
         setupWindowInsets();
 
-        // Инициализация всех View
+        // Инициализация View
         previewView = findViewById(R.id.camera_preview);
         flashButton = findViewById(R.id.flash_button);
         switchCameraButton = findViewById(R.id.switch_camera_button);
         captureButton = findViewById(R.id.capture_button);
-        photosButton = findViewById(R.id.photos_button); // <-- Находим кнопку по ID
+        photosButton = findViewById(R.id.photos_button);
         ImageButton closeButton = findViewById(R.id.close_button);
-
         resultOverlay = findViewById(R.id.result_overlay);
         capturedImageView = findViewById(R.id.captured_image_view);
         resultTextView = findViewById(R.id.result_text_view);
@@ -122,7 +127,7 @@ public class SmartCameraActivity extends AppCompatActivity {
         setupCaptureButton();
         setupCloseResultButton();
         setupAddToCollectionButton();
-        setupPhotosButton(); // <-- Настраиваем кнопку галереи
+        setupPhotosButton();
 
         // Запрос разрешений и запуск камеры
         if (allPermissionsGranted()) {
@@ -133,26 +138,67 @@ public class SmartCameraActivity extends AppCompatActivity {
         }
     }
 
-    // =======================================================
-    //     ГЛАВНОЕ ИЗМЕНЕНИЕ №2: МЕТОД ДЛЯ КНОПКИ ГАЛЕРЕИ
-    // =======================================================
-    private void setupPhotosButton() {
-        photosButton.setOnClickListener(v -> {
-            // Запускаем лончер, который откроет галерею для выбора картинки
-            galleryLauncher.launch("image/*");
+
+    private void setupAddToCollectionButton() {
+        addToCollectionButton.setOnClickListener(v -> {
+            String fishType = resultTextView.getText().toString();
+
+            if (lastCapturedBitmap != null && !fishType.isEmpty() && !fishType.contains("Не удалось")) {
+                Uri imageUri = saveBitmapToCache(lastCapturedBitmap);
+
+                if (imageUri != null) {
+                    Intent intent = new Intent(SmartCameraActivity.this, AddCatchActivity.class);
+                    intent.putExtra("image_uri_from_camera", imageUri.toString());
+                    intent.putExtra("species_from_camera", fishType);
+                    startActivity(intent);
+                    resultOverlay.setVisibility(View.GONE);
+                } else {
+                    Toast.makeText(this, "Не удалось передать фото", Toast.LENGTH_SHORT).show();
+                }
+
+            } else {
+                Toast.makeText(this, "Нельзя добавить неопределенный вид", Toast.LENGTH_SHORT).show();
+            }
         });
+    }
+
+    // =======================================================
+    //     ГЛАВНОЕ ИЗМЕНЕНИЕ: Создаем уникальное имя файла
+    // =======================================================
+    private Uri saveBitmapToCache(Bitmap bitmap) {
+        try {
+            File cachePath = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "temp_images");
+            cachePath.mkdirs();
+
+            // Создаем уникальное имя файла на основе текущего времени
+            String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmssSSS", Locale.getDefault()).format(new Date());
+            String fileName = "recognized_fish_" + timeStamp + ".jpg";
+            File imageFile = new File(cachePath, fileName);
+
+            FileOutputStream stream = new FileOutputStream(imageFile);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, stream);
+            stream.close();
+
+            return FileProvider.getUriForFile(
+                    SmartCameraActivity.this,
+                    getPackageName() + ".fileprovider",
+                    imageFile
+            );
+        } catch (IOException e) {
+            Log.e(TAG, "Ошибка сохранения временного файла", e);
+            return null;
+        }
     }
     // =======================================================
 
-    // =======================================================
-    //     ГЛАВНОЕ ИЗМЕНЕНИЕ №3: ОБЩИЙ МЕТОД ДЛЯ ПОКАЗА РЕЗУЛЬТАТА
-    // =======================================================
+    private void setupPhotosButton() {
+        photosButton.setOnClickListener(v -> galleryLauncher.launch("image/*"));
+    }
     private void processAndShowResult(Bitmap bitmap) {
         if (bitmap != null) {
-            // Запускаем распознавание в фоновом потоке
+            lastCapturedBitmap = bitmap;
             executorService.execute(() -> {
                 final String result = fishIdentifier.identify(bitmap);
-                // Показываем результат пользователю в главном потоке
                 runOnUiThread(() -> {
                     capturedImageView.setImageBitmap(bitmap);
                     resultTextView.setText(result);
@@ -161,36 +207,20 @@ public class SmartCameraActivity extends AppCompatActivity {
             });
         }
     }
-    // =======================================================
-
     private void setupCaptureButton() {
         captureButton.setOnClickListener(v -> {
             Bitmap bitmap = previewView.getBitmap();
-            // Теперь просто вызываем наш общий метод
             processAndShowResult(bitmap);
         });
     }
-
     private void setupCloseResultButton() {
-        closeResultButton.setOnClickListener(v -> {
-            resultOverlay.setVisibility(View.GONE);
-        });
+        closeResultButton.setOnClickListener(v -> resultOverlay.setVisibility(View.GONE));
     }
-
-    private void setupAddToCollectionButton() {
-        addToCollectionButton.setOnClickListener(v -> {
-            Toast.makeText(this, "Функция 'Добавить в коллекцию' в разработке", Toast.LENGTH_SHORT).show();
-        });
-    }
-
     @Override
     protected void onDestroy() {
         super.onDestroy();
         executorService.shutdown();
     }
-
-    // --- Весь остальной код камеры (без изменений) ---
-
     private void setupFlashButton() {
         flashButton.setOnClickListener(v -> {
             if (camera != null && camera.getCameraInfo().hasFlashUnit()) {
@@ -202,49 +232,31 @@ public class SmartCameraActivity extends AppCompatActivity {
             }
         });
     }
-
     private void setupSwitchCameraButton() {
         switchCameraButton.setOnClickListener(v -> {
-            if (lensFacing == CameraSelector.LENS_FACING_BACK) {
-                lensFacing = CameraSelector.LENS_FACING_FRONT;
-            } else {
-                lensFacing = CameraSelector.LENS_FACING_BACK;
-            }
+            lensFacing = (lensFacing == CameraSelector.LENS_FACING_BACK) ? CameraSelector.LENS_FACING_FRONT : CameraSelector.LENS_FACING_BACK;
             bindPreview();
         });
     }
-
     private void updateFlashIcon() {
-        if (isFlashEnabled) {
-            flashButton.setImageResource(R.drawable.ic_flash_on);
-        } else {
-            flashButton.setImageResource(R.drawable.ic_flash_off);
-        }
+        flashButton.setImageResource(isFlashEnabled ? R.drawable.ic_flash_on : R.drawable.ic_flash_off);
     }
-
     private void setupWindowInsets() {
         View root = findViewById(R.id.camera_root_layout);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
             int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-            View topBar = findViewById(R.id.top_bar);
-            View bottomBar = findViewById(R.id.bottom_bar);
-            topBar.setPadding(topBar.getPaddingLeft(), topInset, topBar.getPaddingRight(), topBar.getPaddingBottom());
-            bottomBar.setPadding(bottomBar.getPaddingLeft(), bottomBar.getPaddingTop(), bottomBar.getPaddingRight(), bottomInset);
-
+            findViewById(R.id.top_bar).setPadding(0, topInset, 0, 0);
+            findViewById(R.id.bottom_bar).setPadding(0, 0, 0, bottomInset);
             ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) closeResultButton.getLayoutParams();
             params.topMargin = topInset;
             closeResultButton.setLayoutParams(params);
-
             return insets;
         });
     }
-
     private boolean allPermissionsGranted() {
-        return ContextCompat.checkSelfPermission(
-                this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
     }
-
     private void startCamera() {
         ListenableFuture<ProcessCameraProvider> cameraProviderFuture = ProcessCameraProvider.getInstance(this);
         cameraProviderFuture.addListener(() -> {
@@ -256,22 +268,15 @@ public class SmartCameraActivity extends AppCompatActivity {
             }
         }, ContextCompat.getMainExecutor(this));
     }
-
     void bindPreview() {
         if (cameraProvider == null) return;
         Preview preview = new Preview.Builder().build();
-        CameraSelector cameraSelector = new CameraSelector.Builder()
-                .requireLensFacing(lensFacing)
-                .build();
+        CameraSelector cameraSelector = new CameraSelector.Builder().requireLensFacing(lensFacing).build();
         preview.setSurfaceProvider(previewView.getSurfaceProvider());
         cameraProvider.unbindAll();
         try {
             this.camera = cameraProvider.bindToLifecycle(this, cameraSelector, preview);
-            if (lensFacing == CameraSelector.LENS_FACING_BACK) {
-                flashButton.setVisibility(View.VISIBLE);
-            } else {
-                flashButton.setVisibility(View.GONE);
-            }
+            flashButton.setVisibility(lensFacing == CameraSelector.LENS_FACING_BACK ? View.VISIBLE : View.GONE);
             isFlashEnabled = false;
             updateFlashIcon();
         } catch (Exception e) {
@@ -282,7 +287,6 @@ public class SmartCameraActivity extends AppCompatActivity {
             }
         }
     }
-
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);

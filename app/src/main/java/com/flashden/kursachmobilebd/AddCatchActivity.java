@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,32 +30,54 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.appbar.AppBarLayout;
+import com.google.firebase.Timestamp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Transaction;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
-// =======================================================
-//     ИЗМЕНЕНИЕ: Добавляем реализацию нового интерфейса
-// =======================================================
-public class AddCatchActivity extends AppCompatActivity implements LureSelectionBottomSheet.LureSelectionListener, LocationSelectionBottomSheet.LocationSelectionListener {
+public class AddCatchActivity extends AppCompatActivity implements
+        LureSelectionBottomSheet.LureSelectionListener,
+        LocationSelectionBottomSheet.LocationSelectionListener,
+        CustomCalendarDialog.OnDateSetListener {
 
     private static final String TAG = "AddCatchActivity";
+    private boolean isDateManuallySelected = false;
 
-    // --- UI Элементы ---
-    private TextView tvSpecies, tvLure, tvLocation; // <-- ДОБАВЛЕНО tvLocation
-    private EditText etWeight, etLength;
+    private TextView tvSpecies, tvLure, tvLocation, tvDateValue;
+    private EditText etWeight, etLength, etNotes;
     private FrameLayout flPhotoContainer;
     private ImageView ivCatchPhoto;
     private LinearLayout llAddPhotoPlaceholder;
     private Uri imageUri;
 
-    // Лаунчер для получения результата (выбранной рыбы)
+    private FirebaseAuth mAuth;
+    private FirebaseFirestore db;
+    private StorageReference storageReference;
+
+    private String speciesFromCamera = null;
+
+    private Calendar selectedDateTime = Calendar.getInstance();
     private final ActivityResultLauncher<Intent> selectFishLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -64,8 +87,6 @@ public class AddCatchActivity extends AppCompatActivity implements LureSelection
                 }
             }
     );
-
-    // Лаунчеры для фото и разрешений
     private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
             new ActivityResultContracts.TakePicture(),
             isSuccess -> {
@@ -99,12 +120,36 @@ public class AddCatchActivity extends AppCompatActivity implements LureSelection
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
         setContentView(R.layout.activity_add_catch);
 
-        // --- Инициализация UI ---
+        View root = findViewById(R.id.add_catch_root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+
+            AppBarLayout appBar = findViewById(R.id.appBarLayout);
+            appBar.setPadding(0, topInset, 0, 0);
+
+            View scrollContent = findViewById(R.id.scroll_content_layout);
+            scrollContent.setPadding(scrollContent.getPaddingLeft(), scrollContent.getPaddingTop(), scrollContent.getPaddingRight(), bottomInset);
+
+            return insets;
+        });
+
+        mAuth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
+        storageReference = FirebaseStorage.getInstance().getReference();
+
         tvSpecies = findViewById(R.id.tvSpecies);
         tvLure = findViewById(R.id.tvLure);
-        tvLocation = findViewById(R.id.tvLocation); // <-- ИНИЦИАЛИЗАЦИЯ tvLocation
+        tvLocation = findViewById(R.id.tvLocation);
+        tvDateValue = findViewById(R.id.tvDateValue);
+        etNotes = findViewById(R.id.etNotes);
         RelativeLayout speciesContainer = findViewById(R.id.speciesContainer);
         ImageButton btnBack = findViewById(R.id.btn_back);
         TextView btnOk = findViewById(R.id.btn_ok);
@@ -114,61 +159,221 @@ public class AddCatchActivity extends AppCompatActivity implements LureSelection
         ivCatchPhoto = findViewById(R.id.ivCatchPhoto);
         llAddPhotoPlaceholder = findViewById(R.id.llAddPhotoPlaceholder);
 
-        // --- Обработчики кликов ---
         speciesContainer.setOnClickListener(v -> {
-            Intent intent = new Intent(AddCatchActivity.this, SelectFishActivity.class);
-            selectFishLauncher.launch(intent);
+            if (speciesFromCamera == null) {
+                Intent intent = new Intent(AddCatchActivity.this, SelectFishActivity.class);
+                selectFishLauncher.launch(intent);
+            } else {
+                Toast.makeText(this, "Вид определен камерой", Toast.LENGTH_SHORT).show();
+            }
         });
 
         tvLure.setOnClickListener(v -> {
             LureSelectionBottomSheet lureSheet = new LureSelectionBottomSheet();
             lureSheet.show(getSupportFragmentManager(), "LureBottomSheet");
         });
-
-        // =======================================================
-        //     ИЗМЕНЕНИЕ: Добавлен обработчик для "Места"
-        // =======================================================
         tvLocation.setOnClickListener(v -> {
             LocationSelectionBottomSheet locationSheet = new LocationSelectionBottomSheet();
             locationSheet.show(getSupportFragmentManager(), "LocationBottomSheet");
         });
-        // =======================================================
-
+        tvDateValue.setOnClickListener(v -> showDatePickerDialog());
         btnBack.setOnClickListener(v -> finish());
-        btnOk.setOnClickListener(v -> {
-            Toast.makeText(AddCatchActivity.this, "Сохранение улова в разработке", Toast.LENGTH_SHORT).show();
-            finish();
-        });
-
+        btnOk.setOnClickListener(v -> saveCatch());
         etWeight.setOnClickListener(v -> showWeightDialog());
         etLength.setOnClickListener(v -> showLengthDialog());
         flPhotoContainer.setOnClickListener(v -> showPhotoSourceDialog());
 
-        // --- Установка даты и подсказок ---
-        TextView tvDate = findViewById(R.id.tvDateValue);
-        SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
-        tvDate.setText(sdf.format(new Date()));
+        handleIncomingIntent();
+        updateDateTextView();
         etWeight.setHint("0.000");
         etLength.setHint("0.00");
     }
 
-    // Метод, который срабатывает после выбора приманки
+    private void handleIncomingIntent() {
+        Intent intent = getIntent();
+        if (intent != null) {
+            speciesFromCamera = intent.getStringExtra("species_from_camera");
+            String imageUriString = intent.getStringExtra("image_uri_from_camera");
+
+            if (speciesFromCamera != null) {
+                tvSpecies.setText(speciesFromCamera);
+            }
+            if (imageUriString != null) {
+                imageUri = Uri.parse(imageUriString);
+                showPhoto(imageUri);
+            }
+        }
+    }
+
+    private void saveCatch() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) {
+            Toast.makeText(this, "Для сохранения войдите в аккаунт", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String species = tvSpecies.getText().toString();
+        String location = tvLocation.getText().toString();
+        String weightStr = etWeight.getText().toString();
+        String lengthStr = etLength.getText().toString();
+        double weight = 0.0;
+        double length = 0.0;
+
+        try { weight = Double.parseDouble(weightStr); } catch (Exception ignored) {}
+        try { length = Double.parseDouble(lengthStr); } catch (Exception ignored) {}
+
+        if (imageUri == null) {
+            Toast.makeText(this, "Добавьте фото улова", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (TextUtils.isEmpty(species) || species.contains("выбрать")) {
+            Toast.makeText(this, "Выберите вид рыбы", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (TextUtils.isEmpty(location) || location.contains("выбрать")) {
+            Toast.makeText(this, "Выберите место", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (weight <= 0) {
+            Toast.makeText(this, "Укажите вес рыбы", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (length <= 0) {
+            Toast.makeText(this, "Укажите длину рыбы", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Toast.makeText(this, "Сохранение...", Toast.LENGTH_SHORT).show();
+
+        String folder = speciesFromCamera != null ? "smart_camera_images/" : "catch_images/";
+        StorageReference fileRef = storageReference.child(folder + UUID.randomUUID().toString() + ".jpg");
+
+        fileRef.putFile(imageUri)
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) {
+                        throw task.getException();
+                    }
+                    return fileRef.getDownloadUrl();
+                })
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        Uri downloadUri = task.getResult();
+                        saveAllDataToFirestore(downloadUri.toString());
+                    } else {
+                        Toast.makeText(this, "Ошибка загрузки фото: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private void saveAllDataToFirestore(String imageUrl) {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) return;
+        final String userId = currentUser.getUid();
+
+        db.runTransaction((Transaction.Function<Void>) transaction -> {
+            DocumentReference catchCounterRef = db.collection("Auto_increment_schetchik_add_inf").document("collection_record_counter");
+            DocumentSnapshot catchCounterSnap = transaction.get(catchCounterRef);
+            Long lastCatchId = catchCounterSnap.getLong("last_id");
+            if (lastCatchId == null) lastCatchId = 0L;
+            long newCatchId = lastCatchId + 1;
+
+            Map<String, Object> catchData = new HashMap<>();
+            catchData.put("ID_record", newCatchId);
+            catchData.put("Document_ID", userId);
+            catchData.put("Type_of_fish", tvSpecies.getText().toString());
+            catchData.put("Date_of_capture", new Timestamp(selectedDateTime.getTime()));
+
+            // =======================================================
+            //     ГЛАВНОЕ ИЗМЕНЕНИЕ: Сохраняем как Double
+            // =======================================================
+            double weight = 0.0;
+            double length = 0.0;
+            try { weight = Double.parseDouble(etWeight.getText().toString()); } catch (Exception ignored) {}
+            try { length = Double.parseDouble(etLength.getText().toString()); } catch (Exception ignored) {}
+            catchData.put("Weight", weight);
+            catchData.put("Long", length);
+            // =======================================================
+
+            catchData.put("Place", tvLocation.getText().toString().replace("Нажми, чтобы выбрать", ""));
+            catchData.put("Bait", tvLure.getText().toString().replace("Нажми, чтобы выбрать", ""));
+            catchData.put("Notes", etNotes.getText().toString());
+            catchData.put("image_url", imageUrl);
+
+            if (speciesFromCamera != null) {
+                DocumentReference recognitionCounterRef = db.collection("Auto_increment_schetchik_add_inf").document("smart_camera_counter");
+                DocumentSnapshot recognitionCounterSnap = transaction.get(recognitionCounterRef);
+                Long lastRecognitionId = recognitionCounterSnap.getLong("last_id");
+                if (lastRecognitionId == null) lastRecognitionId = 100L;
+                long newRecognitionId = lastRecognitionId + 1;
+
+                catchData.put("ID_recognition", newRecognitionId);
+
+                Map<String, Object> recognitionData = new HashMap<>();
+                recognitionData.put("ID_recognition", newRecognitionId);
+                recognitionData.put("Document_ID", userId);
+                recognitionData.put("Certain_type", speciesFromCamera);
+                recognitionData.put("image_url", imageUrl);
+
+                DocumentReference newRecognitionDocRef = db.collection("smart_camera").document();
+                transaction.set(newRecognitionDocRef, recognitionData);
+                transaction.update(recognitionCounterRef, "last_id", newRecognitionId);
+            }
+
+            DocumentReference newCatchDocRef = db.collection("collection_of_caught_fish").document();
+            transaction.set(newCatchDocRef, catchData);
+            transaction.update(catchCounterRef, "last_id", newCatchId);
+
+            return null;
+        }).addOnSuccessListener(aVoid -> {
+            Toast.makeText(AddCatchActivity.this, "Улов успешно сохранен!", Toast.LENGTH_SHORT).show();
+            navigateToCollection();
+        }).addOnFailureListener(e -> {
+            Log.w(TAG, "Ошибка транзакции сохранения улова", e);
+            Toast.makeText(this, "Ошибка сохранения: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void navigateToCollection() {
+        Intent intent = new Intent(AddCatchActivity.this, CollectionActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+        finish();
+    }
+
+    // Остальной код без изменений
+    private void showDatePickerDialog() {
+        CustomCalendarDialog calendarDialog = CustomCalendarDialog.newInstance(selectedDateTime.getTimeInMillis());
+        calendarDialog.show(getSupportFragmentManager(), "CustomCalendarDialog");
+    }
+
+    @Override
+    public void onDateSet(int year, int month, int day) {
+        selectedDateTime.set(Calendar.YEAR, year);
+        selectedDateTime.set(Calendar.MONTH, month);
+        selectedDateTime.set(Calendar.DAY_OF_MONTH, day);
+        isDateManuallySelected = true;
+        updateDateTextView();
+    }
+
+    private void updateDateTextView() {
+        SimpleDateFormat sdf;
+        if (isDateManuallySelected) {
+            sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
+        } else {
+            sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
+        }
+        tvDateValue.setText(sdf.format(selectedDateTime.getTime()));
+    }
+
     @Override
     public void onLureSelected(String lureName) {
         tvLure.setText(lureName);
     }
 
-    // =======================================================
-    //     ИЗМЕНЕНИЕ: Добавлен метод, который сработает после выбора места
-    // =======================================================
     @Override
     public void onLocationSelected(String locationName) {
         tvLocation.setText(locationName);
     }
-    // =======================================================
-
-
-    // --- Все остальные методы без изменений ---
 
     private void showPhotoSourceDialog() {
         final CharSequence[] options = {"Сделать фото", "Добавить из фотографий", "Отмена"};
@@ -248,7 +453,6 @@ public class AddCatchActivity extends AppCompatActivity implements LureSelection
             return Boolean.TRUE.equals(permissions.get(Manifest.permission.READ_EXTERNAL_STORAGE));
         }
     }
-
     private void showWeightDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         LayoutInflater inflater = getLayoutInflater();
@@ -289,7 +493,6 @@ public class AddCatchActivity extends AppCompatActivity implements LureSelection
         }
         dialog.show();
     }
-
     private void showLengthDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         LayoutInflater inflater = getLayoutInflater();
