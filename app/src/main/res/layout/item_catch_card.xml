@@ -14,9 +14,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- ======================================================= -->
-        <!--     ГЛАВНЫЕ ИЗМЕНЕНИЯ ЗДЕСЬ                             -->
-        <!-- ======================================================= -->
         <ImageView
             android:id="@+id/ivCatchImage"
             android:layout_width="0dp"

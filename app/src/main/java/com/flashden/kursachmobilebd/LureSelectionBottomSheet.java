@@ -56,15 +56,10 @@ public class LureSelectionBottomSheet extends BottomSheetDialogFragment {
         });
         rvLures.setAdapter(adapter);
 
-        // =======================================================
-        //     ИЗМЕНЕНИЕ ЗДЕСЬ: Запускаем новую активность
-        // =======================================================
         view.findViewById(R.id.btnAddNewLure).setOnClickListener(v -> {
-            // Создаем Intent для запуска AddNewLureActivity
             Intent intent = new Intent(getContext(), AddNewLureActivity.class);
             startActivity(intent);
-            dismiss(); // Закрываем BottomSheet
+            dismiss();
         });
-        // =======================================================
     }
 }

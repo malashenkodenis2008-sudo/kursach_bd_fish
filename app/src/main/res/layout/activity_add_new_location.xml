@@ -70,7 +70,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Название места -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -101,7 +100,6 @@
                     app:tint="@color/light_accent"/>
             </RelativeLayout>
 
-            <!-- Вид водоема -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

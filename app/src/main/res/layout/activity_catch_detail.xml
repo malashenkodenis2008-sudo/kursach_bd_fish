@@ -9,7 +9,6 @@
     android:orientation="vertical"
     tools:context=".CatchDetailActivity">
 
-    <!-- Тулбар -->
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
@@ -53,7 +52,6 @@
                 tools:src="@tools:sample/backgrounds/scenic"
                 tools:minHeight="250dp"/>
 
-            <!-- Основной блок информации -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -67,7 +65,6 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Убедитесь, что размеры 32dp x 32dp сохранены -->
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
@@ -84,7 +81,6 @@
                         tools:text="7,0 кг" />
                 </LinearLayout>
 
-                <!-- Длина -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -92,7 +88,6 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Убедитесь, что размеры 32dp x 32dp сохранены -->
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
@@ -116,9 +111,7 @@
                     android:layout_marginBottom="24dp"
                     android:background="#1F000000" />
 
-                <!-- ИЗМЕНЕНИЯ НИЖЕ: иконки вынесены в отдельные ImageView для контроля размера -->
 
-                <!-- Дата -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -139,7 +132,6 @@
                         tools:text="31 октября 2025 г." />
                 </LinearLayout>
 
-                <!-- Приманка -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -161,7 +153,6 @@
                         tools:text="Желтая приманка" />
                 </LinearLayout>
 
-                <!-- Место -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -183,7 +174,6 @@
                         tools:text="Минское море" />
                 </LinearLayout>
 
-                <!-- Заметка -->
                 <LinearLayout
                     android:id="@+id/notes_container"
                     android:layout_width="match_parent"

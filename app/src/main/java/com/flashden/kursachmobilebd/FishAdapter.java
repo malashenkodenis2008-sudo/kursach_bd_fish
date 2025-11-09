@@ -57,7 +57,7 @@ public class FishAdapter extends RecyclerView.Adapter<FishAdapter.FishViewHolder
 
 
             Glide.with(itemView.getContext())
-                    .load(fish.getImageResId()) // <-- Используем getImageResId()
+                    .load(fish.getImageResId())
                     .placeholder(R.drawable.ic_fish_placeholder_gray)
                     .error(R.drawable.ic_fish_placeholder_gray)
                     .into(ivFishIcon);

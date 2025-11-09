@@ -27,7 +27,6 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     private final Context context;
     private final List<Object> displayList = new ArrayList<>();
 
-    // --- НАЧАЛО ИЗМЕНЕНИЙ ---
     private OnItemClickListener listener;
 
     public interface OnItemClickListener {
@@ -37,7 +36,6 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public void setOnItemClickListener(OnItemClickListener listener) {
         this.listener = listener;
     }
-    // --- КОНЕЦ ИЗМЕНЕНИЙ ---
 
     public CatchAdapter(Context context) {
         this.context = context;
@@ -127,7 +125,7 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
     }
 
-    class CatchViewHolder extends RecyclerView.ViewHolder { // <-- Убрал static
+    class CatchViewHolder extends RecyclerView.ViewHolder {
         ImageView ivCatchImage;
         TextView tvSpecies;
         TextView tvCatchDetails;
@@ -138,14 +136,12 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             tvSpecies = itemView.findViewById(R.id.tvSpecies);
             tvCatchDetails = itemView.findViewById(R.id.tvCatchDetails);
 
-            // --- НАЧАЛО ИЗМЕНЕНИЙ ---
             itemView.setOnClickListener(v -> {
                 int position = getAdapterPosition();
                 if (listener != null && position != RecyclerView.NO_POSITION) {
                     listener.onItemClick((CatchRecord) displayList.get(position));
                 }
             });
-            // --- КОНЕЦ ИЗМЕНЕНИЙ ---
         }
     }
 }

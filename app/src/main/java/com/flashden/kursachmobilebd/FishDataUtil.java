@@ -2,12 +2,6 @@ package com.flashden.kursachmobilebd;
 import java.util.Arrays;
 import java.util.List;
 public class FishDataUtil {
-
-    /**
-     * Возвращает полный список всех видов рыб.
-     *
-     * @return Список названий рыб.
-     */
     public static List<String> getAllFishSpecies() {
         return Arrays.asList(
                 "Берш (Волжский судак)", "Большеротый окунь", "Бычок", "Вобла",

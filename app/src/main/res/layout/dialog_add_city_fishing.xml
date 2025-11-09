@@ -26,9 +26,6 @@
         android:textColor="@android:color/white"
         android:textColorHint="#80FFFFFF" />
 
-    <!-- ======================================================= -->
-    <!--     ИЗМЕНЕННЫЙ БЛОК ДЛЯ ИДЕАЛЬНОГО ВЫРАВНИВАНИЯ         -->
-    <!-- ======================================================= -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -36,7 +33,6 @@
         android:layout_marginTop="20dp"
         android:gravity="center_vertical">
 
-        <!-- Кнопка GPS -->
         <TextView
             android:id="@+id/btn_find_gps"
             style="@style/Widget.MaterialComponents.Button.TextButton"
@@ -50,7 +46,6 @@
             android:drawablePadding="8dp"
             app:drawableTint="#FFFFFF"/>
 
-        <!-- Кнопка Карты -->
         <TextView
             android:id="@+id/btn_find_map"
             style="@style/Widget.MaterialComponents.Button.TextButton"
@@ -66,9 +61,7 @@
             app:drawableTint="#FFFFFF"/>
 
     </LinearLayout>
-    <!-- ======================================================= -->
-    <!--     КОНЕЦ ИЗМЕНЕННОГО БЛОКА                             -->
-    <!-- ======================================================= -->
+
 
 
     <LinearLayout

@@ -31,7 +31,6 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
 
-// Логика экрана "Новая приманка"
 public class AddNewLureActivity extends AppCompatActivity {
 
     private static final String TAG = "AddNewLureActivity";
@@ -41,7 +40,6 @@ public class AddNewLureActivity extends AppCompatActivity {
     private LinearLayout llAddPhotoPlaceholder;
     private Uri imageUri;
 
-    // --- Лаунчеры для фото и разрешений (скопированы из AddCatchActivity) ---
     private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
             new ActivityResultContracts.TakePicture(),
             isSuccess -> {
@@ -92,7 +90,6 @@ public class AddNewLureActivity extends AppCompatActivity {
         flPhotoContainer.setOnClickListener(v -> showPhotoSourceDialog());
     }
 
-    // --- Все методы для работы с фото, скопированные из AddCatchActivity ---
 
     private void showPhotoSourceDialog() {
         final CharSequence[] options = {"Сделать фото", "Добавить из фотографий", "Отмена"};

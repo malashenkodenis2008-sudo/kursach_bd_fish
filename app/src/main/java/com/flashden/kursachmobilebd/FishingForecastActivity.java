@@ -163,7 +163,6 @@ public class FishingForecastActivity extends AppCompatActivity {
             } else if (id == R.id.nav_weather) {
                 finish();
             } else if (id == R.id.nav_fishing) {
-                // Ничего не делаем
             } else if (id == R.id.nav_camera) {
                 startActivity(new Intent(this, SmartCameraActivity.class));
             } else if (id == R.id.nav_collection) {
@@ -181,7 +180,7 @@ public class FishingForecastActivity extends AppCompatActivity {
 
         FishAdapter fishAdapter = new FishAdapter(FishingBiteCalculator.getAllFish(), fish -> {
             currentFish = fish.getName();
-            Toast.makeText(this, "Выбрана рыба: " + currentFish, Toast.LENGTH_SHORT).show();
+
             drawerLayout.closeDrawer(GravityCompat.END);
             if (lastWeatherResponse != null) {
                 updateUI(lastWeatherResponse);
@@ -201,7 +200,6 @@ public class FishingForecastActivity extends AppCompatActivity {
         if (user != null) {
             tvUserEmail.setText(user.getEmail());
 
-            // НОВАЯ ЛОГИКА ЗАГРУЗКИ АВАТАРКИ ИЗ FIRESTORE
             db.collection(ADDITIONAL_INFO_COLLECTION).document(user.getUid()).get()
                     .addOnSuccessListener(documentSnapshot -> {
                         if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {

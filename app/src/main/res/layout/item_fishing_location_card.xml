@@ -9,7 +9,6 @@
     android:background="@drawable/bg_location_card_dark"
     android:padding="16dp">
 
-    <!-- Иконка геолокации сверху слева -->
     <ImageView
         android:id="@+id/ivLocationIcon"
         android:layout_width="20dp"
@@ -20,7 +19,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Название города -->
     <TextView
         android:id="@+id/tvCityName"
         android:layout_width="0dp"
@@ -34,7 +32,6 @@
         android:layout_marginTop="8dp"
         tools:text="Минск" />
 
-    <!-- Текущее состояние погоды (текстом) -->
     <TextView
         android:id="@+id/tvCityCondition"
         android:layout_width="0dp"
@@ -47,7 +44,6 @@
         android:layout_marginEnd="8dp"
         tools:text="Небольшой дождь" />
 
-    <!-- Текущая температура -->
     <TextView
         android:id="@+id/tvCityTemp"
         android:layout_width="wrap_content"
@@ -61,7 +57,6 @@
         app:layout_constraintVertical_chainStyle="packed"
         tools:text="6°" />
 
-    <!-- Мин/Макс температура -->
     <TextView
         android:id="@+id/tvCityMinMax"
         android:layout_width="wrap_content"
@@ -73,7 +68,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         tools:text="Макс: 8° / Мин: 4°" />
 
-    <!-- Иконка погоды -->
     <ImageView
         android:id="@+id/ivWeatherIcon"
         android:layout_width="20dp"

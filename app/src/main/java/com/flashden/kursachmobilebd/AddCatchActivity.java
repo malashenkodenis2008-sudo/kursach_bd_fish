@@ -283,9 +283,6 @@ public class AddCatchActivity extends AppCompatActivity implements
             catchData.put("Type_of_fish", tvSpecies.getText().toString());
             catchData.put("Date_of_capture", new Timestamp(selectedDateTime.getTime()));
 
-            // =======================================================
-            //     ГЛАВНОЕ ИЗМЕНЕНИЕ: Сохраняем как Double
-            // =======================================================
             double weight = 0.0;
             double length = 0.0;
             try { weight = Double.parseDouble(etWeight.getText().toString()); } catch (Exception ignored) {}
@@ -340,7 +337,6 @@ public class AddCatchActivity extends AppCompatActivity implements
         finish();
     }
 
-    // Остальной код без изменений
     private void showDatePickerDialog() {
         CustomCalendarDialog calendarDialog = CustomCalendarDialog.newInstance(selectedDateTime.getTimeInMillis());
         calendarDialog.show(getSupportFragmentManager(), "CustomCalendarDialog");

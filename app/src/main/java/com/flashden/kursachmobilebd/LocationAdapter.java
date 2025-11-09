@@ -49,7 +49,6 @@ public class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.Locati
 
         public void bind(final String locationName, final OnLocationClickListener listener) {
             tvLocationName.setText(locationName);
-            // Устанавливаем цвет текста, чтобы было видно на белом фоне
             tvLocationName.setTextColor(itemView.getContext().getResources().getColor(android.R.color.black));
             itemView.setOnClickListener(v -> listener.onLocationClick(locationName));
         }

@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     tools:context=".CollectionActivity">
 
-    <!-- Основной контент -->
     <LinearLayout
         android:id="@+id/main_content_container"
         android:layout_width="match_parent"
@@ -70,13 +69,11 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </androidx.appcompat.widget.Toolbar>
 
-        <!-- Контейнер для списка и заглушки -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- RecyclerView для отображения улова -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvCatches"
                 android:layout_width="match_parent"
@@ -84,7 +81,6 @@
                 android:visibility="gone"
                 tools:listitem="@layout/item_catch_card"/>
 
-            <!-- Сообщение "Нет улова" по центру -->
             <LinearLayout
                 android:id="@+id/empty_state_layout"
                 android:layout_width="match_parent"

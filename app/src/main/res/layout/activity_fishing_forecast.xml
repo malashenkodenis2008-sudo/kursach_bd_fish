@@ -9,7 +9,6 @@
     app:statusBarScrim="@android:color/transparent"
     tools:context=".FishingForecastActivity">
 
-    <!-- ОСНОВНОЙ КОНТЕНТ -->
     <LinearLayout
         android:id="@+id/fishing_root_container"
         android:layout_width="match_parent"
@@ -123,7 +122,6 @@
 
     </LinearLayout>
 
-    <!-- ЛЕВОЕ БОКОВОЕ МЕНЮ (ОСНОВНОЕ) -->
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view_fishing"
         android:layout_width="wrap_content"

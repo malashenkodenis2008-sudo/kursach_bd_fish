@@ -15,7 +15,6 @@
 
 
 
-        <!-- Дата -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_calendar"/>
@@ -24,7 +23,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/value_date" tools:text="Вт - 14.10.25"/>
         </RelativeLayout>
 
-        <!-- Давление -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_pressure"/>
@@ -33,7 +31,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/value_pressure" tools:text="758.3 мм рт.с."/>
         </RelativeLayout>
 
-        <!-- Ветер -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_wind"/>
@@ -42,7 +39,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/value_wind" tools:text="2 м/с - N"/>
         </RelativeLayout>
 
-        <!-- Солнце -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_sunrise"/>
@@ -51,7 +47,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/value_sunrise" tools:text="07:39 - 17:50"/>
         </RelativeLayout>
 
-        <!-- Луна -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_moon"/>
@@ -60,7 +55,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/value_moon" tools:text="-- - 17:00 (37)"/>
         </RelativeLayout>
 
-        <!-- Геомагнитная активность -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_geomagnetic"/>
@@ -69,7 +63,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/tvGeo" tools:text="N/A"/>
         </RelativeLayout>
 
-        <!-- Влажность -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_humidity"/>
@@ -78,7 +71,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/tvHumidity" tools:text="86%"/>
         </RelativeLayout>
 
-        <!-- Облачность -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_cloudiness"/>
@@ -87,7 +79,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/tvCloud" tools:text="100%"/>
         </RelativeLayout>
 
-        <!-- Рыба -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_fish_bite"/>
@@ -96,7 +87,6 @@
             <TextView style="@style/FishingValue" android:id="@+id/tvSelectedFish" tools:text="Голавль"/>
         </RelativeLayout>
 
-        <!-- Клев -->
         <RelativeLayout style="@style/InfoRow">
             <LinearLayout style="@style/InfoLabelContainer">
                 <ImageView style="@style/FishingIcon" android:src="@drawable/ic_location_marker"/>
@@ -112,7 +102,6 @@
         </RelativeLayout>
 
 
-        <!-- Заголовок "Ближайшие 24 часа" -->
         <TextView
             android:id="@+id/label_hourly"
             android:layout_width="wrap_content"
@@ -123,7 +112,6 @@
             android:textStyle="bold"
             android:layout_marginTop="24dp"/>
 
-        <!-- RecyclerView для сетки почасового прогноза -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvHourlyFishing"
             android:layout_width="match_parent"
@@ -132,7 +120,6 @@
             android:nestedScrollingEnabled="false"
             tools:listitem="@layout/item_fishing_hourly" />
 
-        <!-- Штамп времени -->
         <TextView
             android:id="@+id/tvDataTimestamp"
             android:layout_width="wrap_content"

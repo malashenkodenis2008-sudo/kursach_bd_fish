@@ -1,6 +1,4 @@
 package com.flashden.kursachmobilebd;
-
-// Простой класс для хранения данных о приманке
 public class Lure {
     private final String name;
     private final int imageResId;

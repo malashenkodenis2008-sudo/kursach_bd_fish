@@ -4,7 +4,7 @@ import com.google.firebase.firestore.PropertyName;
 import java.io.Serializable; // <-- ДОБАВИТЬ
 import java.util.Date;
 
-public class CatchRecord implements Serializable { // <-- ДОБАВИТЬ Serializable
+public class CatchRecord implements Serializable {
 
     @PropertyName("image_url")
     private String imageUrl;
@@ -24,13 +24,11 @@ public class CatchRecord implements Serializable { // <-- ДОБАВИТЬ Seria
     @PropertyName("Date_of_capture")
     private Date dateOfCapture;
 
-    // ----- НОВЫЕ ПОЛЯ -----
     @PropertyName("Bait")
     private String bait;
 
     @PropertyName("Notes")
     private String notes;
-    // -----------------------
 
 
     public CatchRecord() {}
@@ -96,7 +94,6 @@ public class CatchRecord implements Serializable { // <-- ДОБАВИТЬ Seria
     }
 
 
-    // ----- НОВЫЕ МЕТОДЫ GET/SET -----
     @PropertyName("Bait")
     public String getBait() {
         return bait;
@@ -113,5 +110,4 @@ public class CatchRecord implements Serializable { // <-- ДОБАВИТЬ Seria
     public void setNotes(String notes) {
         this.notes = notes;
     }
-    // ------------------------------------
 }

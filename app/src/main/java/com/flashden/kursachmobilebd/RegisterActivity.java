@@ -105,10 +105,8 @@ public class RegisterActivity extends AppCompatActivity {
 
                             df.set(userInfo).addOnSuccessListener(aVoid -> {
 
-                                // Создаем связанные документы в других коллекциях
                                 DocumentReference userCitiesDocRef = db.collection("user_cities").document(uid);
 
-                                // <<< ИЗМЕНЕНИЕ: Создаем пустой документ без поля email
                                 Map<String, Object> userCitiesData = new HashMap<>();
                                 userCitiesDocRef.set(userCitiesData);
 

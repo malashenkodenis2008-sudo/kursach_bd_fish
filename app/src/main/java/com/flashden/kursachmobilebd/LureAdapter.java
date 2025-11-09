@@ -8,8 +8,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
-
-// Адаптер для отображения списка приманок
 public class LureAdapter extends RecyclerView.Adapter<LureAdapter.LureViewHolder> {
 
     private final List<Lure> lureList;

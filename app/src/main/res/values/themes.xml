@@ -1,21 +1,16 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.KursachMobileBD" parent="Theme.Material3.DayNight.NoActionBar">
 
-        <!-- Делаем системные панели прозрачными -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
 
-        <!-- Этот атрибут важен для правильной работы -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
 
     <style name="Theme.KursachMobileBD" parent="Base.Theme.KursachMobileBD" />
 
     <style name="CropActivityTheme" parent="Theme.MaterialComponents.DayNight">
-        <!-- Цвет шапки (тулбара) -->
         <item name="colorPrimary">#2E3341</item>
-        <!-- Цвет иконок и текста на шапке (стрелка, галочка, "Обрезать") -->
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="android:fontFamily">@font/montserrat</item>
     </style>
@@ -23,15 +18,13 @@
 
 
     <style name="Theme.KursachMobileBD.Light.AddCatch" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <!-- Цвет статус-бара -->
-        <item name="colorPrimaryVariant">#FAFAFA</item> <!-- Используем цвет фона AppBar -->
+        <item name="colorPrimaryVariant">#FAFAFA</item>
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Делаем иконки в статус-баре темными -->
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
     </style>
 
     <style name="MyDatePickerTheme" parent="Theme.AppCompat.Light.Dialog">
-        <item name="colorAccent">@color/light_accent</item> <!-- Цвет выделения (синий) -->
+        <item name="colorAccent">@color/light_accent</item>
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 

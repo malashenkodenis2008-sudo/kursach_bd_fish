@@ -133,7 +133,6 @@ public class MainActivity extends AppCompatActivity {
             if (id == R.id.nav_profile) {
                 startActivity(new Intent(MainActivity.this, ProfileActivity.class));
             } else if (id == R.id.nav_weather) {
-                // Ничего не делаем
             } else if (id == R.id.nav_fishing) {
                 startActivity(new Intent(MainActivity.this, FishingForecastActivity.class));
             } else if (id == R.id.nav_camera) {
@@ -247,7 +246,6 @@ public class MainActivity extends AppCompatActivity {
         if (user != null) {
             tvUserEmail.setText(user.getEmail());
 
-            // НОВАЯ ЛОГИКА ЗАГРУЗКИ АВАТАРКИ ИЗ FIRESTORE
             db.collection(COLLECTION_NAME).document(user.getUid()).get()
                     .addOnSuccessListener(documentSnapshot -> {
                         if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {

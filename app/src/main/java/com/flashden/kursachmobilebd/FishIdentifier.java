@@ -70,24 +70,16 @@ public class FishIdentifier {
             }
         }
 
-        // =======================================================
-        //     ГЛАВНОЕ ИЗМЕНЕНИЕ: УБИРАЕМ ПРОЦЕНТЫ И ЛИШНИЕ ЦИФРЫ
-        // =======================================================
-        if (maxIndex != -1 && maxScore > 0.6) { // Порог уверенности 60%
-            String rawLabel = labels.get(maxIndex); // Получаем "сырую" метку, например "1 Окунь"
-
-            // Проверяем, есть ли в начале метки цифра и пробел
+        if (maxIndex != -1 && maxScore > 0.6) {
+            String rawLabel = labels.get(maxIndex);
             if (Character.isDigit(rawLabel.charAt(0)) && rawLabel.contains(" ")) {
-                // Если да, то отрезаем все до первого пробела и возвращаем чистое имя
                 return rawLabel.substring(rawLabel.indexOf(" ") + 1);
             } else {
-                // Если цифры нет, возвращаем метку как есть
                 return rawLabel;
             }
         } else {
             return "Не удалось определить вид";
         }
-        // =======================================================
     }
 
     private TensorImage loadImage(final Bitmap bitmap) {

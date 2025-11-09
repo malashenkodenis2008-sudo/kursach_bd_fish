@@ -30,11 +30,10 @@ public class SelectFishActivity extends AppCompatActivity {
         rvFish.setLayoutManager(new LinearLayoutManager(this));
 
         adapter = new FishSpeciesAdapter(FishDataUtil.getAllFishSpecies(), fishName -> {
-            // Когда пользователь нажимает на рыбу
             Intent resultIntent = new Intent();
             resultIntent.putExtra("selected_fish", fishName);
             setResult(RESULT_OK, resultIntent);
-            finish(); // Закрываем экран выбора
+            finish();
         });
         rvFish.setAdapter(adapter);
 
@@ -56,7 +55,7 @@ public class SelectFishActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            finish(); // Закрываем активность по нажатию на стрелку "назад"
+            finish();
             return true;
         }
         return super.onOptionsItemSelected(item);

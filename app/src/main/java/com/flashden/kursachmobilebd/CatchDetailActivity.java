@@ -75,7 +75,6 @@ public class CatchDetailActivity extends AppCompatActivity {
             tvDateTime.setText(sdf.format(record.getDateOfCapture()));
         }
 
-        // Логика для скрытия/отображения полей
         if (!TextUtils.isEmpty(record.getBait())) {
             tvLure.setVisibility(View.VISIBLE);
             tvLure.setText(record.getBait());

@@ -197,8 +197,6 @@ public class LocationsActivity extends AppCompatActivity implements CityAdapter.
             Map<String, Object> dataToUpdate = new HashMap<>();
             dataToUpdate.put("cities", currentCities);
 
-            // <<< ИЗМЕНЕНИЕ: Строка, добавляющая email, удалена
-
             if (!citySnap.contains("id_weather")) {
                 DocumentSnapshot counterSnap = transaction.get(counterDocRef);
                 Long lastId = counterSnap.getLong("last_id");

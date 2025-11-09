@@ -60,7 +60,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
-    private StorageReference storageReference; // <-- Для Firebase Storage
+    private StorageReference storageReference;
     private UserDataManager userDataManager;
 
     private ImageView ivProfileImage;
@@ -76,7 +76,7 @@ public class ProfileActivity extends AppCompatActivity {
                 if (result.isSuccessful()) {
                     Uri croppedUri = result.getUriContent();
                     if (croppedUri != null) {
-                        // Загружаем фото в Firebase вместо локального сохранения
+
                         uploadImageToFirebase(croppedUri);
                     }
                 } else {
@@ -114,7 +114,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
-        storageReference = FirebaseStorage.getInstance().getReference(); // <-- Инициализация Storage
+        storageReference = FirebaseStorage.getInstance().getReference();
 
         ivProfileImage = findViewById(R.id.ivProfileImage);
         tvProfileName = findViewById(R.id.tvProfileName);
@@ -129,21 +129,19 @@ public class ProfileActivity extends AppCompatActivity {
         setFieldsEditable(false);
     }
 
-    // Метод для загрузки изображения в Firebase Storage
     private void uploadImageToFirebase(Uri imageUri) {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) return;
 
-        // Создаем ссылку на файл в Storage: profile_images/UID.jpg
         StorageReference fileRef = storageReference.child("profile_images").child(user.getUid() + ".jpg");
 
         Toast.makeText(this, "Загрузка фото...", Toast.LENGTH_SHORT).show();
         fileRef.putFile(imageUri)
                 .addOnSuccessListener(taskSnapshot -> {
-                    // После успешной загрузки файла, получаем его публичный URL
+
                     fileRef.getDownloadUrl().addOnSuccessListener(uri -> {
                         String imageUrl = uri.toString();
-                        // Сохраняем этот URL в Firestore
+
                         saveImageUrlToFirestore(imageUrl);
                     });
                 })
@@ -152,24 +150,22 @@ public class ProfileActivity extends AppCompatActivity {
                 });
     }
 
-    // Метод для сохранения URL в Firestore
+
     private void saveImageUrlToFirestore(String url) {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) return;
 
         DocumentReference docRef = db.collection(PROFILE_COLLECTION).document(user.getUid());
         Map<String, Object> data = new HashMap<>();
-        data.put("profileImageUrl", url); // Наша новая колонка
+        data.put("profileImageUrl", url);
 
         docRef.set(data, SetOptions.merge())
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(ProfileActivity.this, "Фото профиля обновлено", Toast.LENGTH_SHORT).show();
-                    // Перезагружаем изображение в ImageView уже по новой ссылке
                     Glide.with(ProfileActivity.this).load(url).into(ivProfileImage);
                 });
     }
 
-    // Теперь загружаем URL из Firestore
     private void loadProfileImage() {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) {
@@ -196,14 +192,14 @@ public class ProfileActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        loadUserData(); // Обновляем данные при возвращении на экран
+        loadUserData();
     }
 
     private void loadUserData() {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            loadProfileImage(); // Этот метод теперь загружает из сети
-            displayUserData(); // Отображаем текстовые данные
+            loadProfileImage();
+            displayUserData();
         }
     }
 
@@ -213,7 +209,6 @@ public class ProfileActivity extends AppCompatActivity {
             tvProfileEmail.setText(user.getEmail());
         }
 
-        // Сначала пытаемся показать уже загруженные данные
         etProfileUsername.setText(userDataManager.username);
         etProfileFirstName.setText(userDataManager.firstName);
         etProfileLastName.setText(userDataManager.lastName);
@@ -227,7 +222,6 @@ public class ProfileActivity extends AppCompatActivity {
             tvProfileName.setText(userDataManager.username);
         }
 
-        // Затем запускаем фоновую загрузку/обновление данных
         if (user != null) {
             db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
                 if (userDoc.exists()) {
@@ -453,7 +447,6 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
-    // Метод saveImageToGallery больше не использует локальный файл, а загружает из сети
     private void saveImageToGallery() {
         Drawable drawable = ivProfileImage.getDrawable();
         if (drawable == null || drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() == null) {

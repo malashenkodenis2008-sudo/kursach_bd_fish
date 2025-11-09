@@ -149,9 +149,6 @@ public class SelectLocationActivity extends AppCompatActivity implements Fishing
             dialog.dismiss();
         });
 
-        // Тут можно будет добавить обработчики для кнопок GPS и Карты
-        // dialogView.findViewById(R.id.btn_find_gps).setOnClickListener(...)
-        // dialogView.findViewById(R.id.btn_find_map).setOnClickListener(...)
 
         dialog.show();
     }

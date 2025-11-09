@@ -59,7 +59,7 @@ public class LocationSelectionBottomSheet extends BottomSheetDialogFragment {
         view.findViewById(R.id.btnAddNewLocation).setOnClickListener(v -> {
             Intent intent = new Intent(getContext(), AddNewLocationActivity.class);
             startActivity(intent);
-            dismiss(); // Закрываем BottomSheet
+            dismiss();
         });
     }
 }

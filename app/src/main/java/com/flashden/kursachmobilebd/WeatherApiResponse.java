@@ -16,12 +16,10 @@ public class WeatherApiResponse implements Serializable {
         @SerializedName("localtime_epoch")
         public long localtimeEpoch;
 
-        // <<< ВОТ ЭТУ СТРОКУ НУЖНО ДОБАВИТЬ
         @SerializedName("tz_id")
         public String tzId;
     }
 
-    // ... остальной код класса без изменений ...
 
     public static class Current implements Serializable {
         @SerializedName("temp_c")

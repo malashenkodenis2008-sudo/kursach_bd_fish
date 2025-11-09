@@ -14,7 +14,6 @@
         android:textColor="?android:attr/textColorPrimary"
         android:layout_marginBottom="16dp"/>
 
-    <!-- Поле для Имени -->
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,7 +25,6 @@
             android:layout_height="wrap_content"/>
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Поле для Фамилии -->
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -39,7 +37,6 @@
             android:layout_height="wrap_content"/>
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Поле для Возраста -->
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -53,9 +50,6 @@
             android:inputType="number"/>
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- ======================================================= -->
-    <!--     ЭЛЕМЕНТ ДЛЯ ВЫБОРА ПОЛА (ТЕПЕРЬ ЭТО НЕ EditText)      -->
-    <!-- ======================================================= -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

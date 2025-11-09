@@ -93,14 +93,11 @@ public class CollectionActivity extends AppCompatActivity {
         rvCatches.setLayoutManager(new LinearLayoutManager(this));
         catchAdapter = new CatchAdapter(this);
         rvCatches.setAdapter(catchAdapter);
-
-        // --- НАЧАЛО ИЗМЕНЕНИЙ ---
         catchAdapter.setOnItemClickListener(catchRecord -> {
             Intent intent = new Intent(CollectionActivity.this, CatchDetailActivity.class);
             intent.putExtra("CATCH_RECORD", catchRecord);
             startActivity(intent);
         });
-        // --- КОНЕЦ ИЗМЕНЕНИЙ ---
     }
 
     private void loadCatches() {
@@ -171,7 +168,6 @@ public class CollectionActivity extends AppCompatActivity {
             } else if (id == R.id.nav_camera) {
                 startActivity(new Intent(this, SmartCameraActivity.class));
             } else if (id == R.id.nav_collection) {
-                // Ничего не делаем
             }
             drawerLayout.closeDrawer(GravityCompat.START);
             return true;

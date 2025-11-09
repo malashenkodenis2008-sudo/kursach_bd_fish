@@ -13,7 +13,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Верхняя панель (без изменений) -->
     <LinearLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
@@ -23,7 +22,7 @@
         android:paddingTop="16dp"
         android:paddingHorizontal="8dp"
         app:layout_constraintTop_toTopOf="parent">
-        <!-- ... кнопки управления камерой ... -->
+
         <ImageButton
             android:id="@+id/close_button"
             android:layout_width="48dp"
@@ -51,7 +50,6 @@
             app:tint="@android:color/white" />
     </LinearLayout>
 
-    <!-- Рамка (без изменений) -->
     <View
         android:id="@+id/bounding_box"
         android:layout_width="0dp"
@@ -65,7 +63,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Нижняя панель управления съемкой -->
     <LinearLayout
         android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
@@ -98,9 +95,6 @@
                 android:textColor="@android:color/white" />
         </LinearLayout>
 
-        <!-- ======================================================= -->
-        <!--     ВОТ ФИНАЛЬНЫЙ ИСПРАВЛЕННЫЙ БЛОК КНОПКИ СЪЕМКИ        -->
-        <!-- ======================================================= -->
         <FrameLayout
             android:layout_width="80dp"
             android:layout_height="80dp"
@@ -117,7 +111,6 @@
                 app:tint="@android:color/white" />
 
         </FrameLayout>
-        <!-- ======================================================= -->
 
         <LinearLayout
             android:layout_width="0dp"
@@ -128,7 +121,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Экран результата (без изменений) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/result_overlay"
         android:layout_width="match_parent"
@@ -136,7 +128,7 @@
         android:background="#D9000000"
         android:visibility="gone"
         tools:visibility="visible">
-        <!-- ... -->
+
         <ImageView
             android:id="@+id/captured_image_view"
             android:layout_width="0dp"

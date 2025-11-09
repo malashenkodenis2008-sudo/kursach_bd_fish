@@ -54,32 +54,30 @@ public class SmartCameraActivity extends AppCompatActivity {
     private static final String TAG = "SmartCameraActivity";
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 100;
 
-    // View элементы
     private PreviewView previewView;
     private ImageButton flashButton;
     private ImageButton switchCameraButton;
     private View captureButton;
     private LinearLayout photosButton;
 
-    // Элементы экрана результата
     private ConstraintLayout resultOverlay;
     private ImageView capturedImageView;
     private TextView resultTextView;
     private ImageButton closeResultButton;
     private Button addToCollectionButton;
 
-    // Логика камеры
+
     private ProcessCameraProvider cameraProvider;
     private Camera camera;
     private boolean isFlashEnabled = false;
     private int lensFacing = CameraSelector.LENS_FACING_BACK;
 
-    // Логика распознавания
+
     private FishIdentifier fishIdentifier;
     private ExecutorService executorService;
     private Bitmap lastCapturedBitmap;
 
-    // Лаунчер для галереи
+
     private final ActivityResultLauncher<String> galleryLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
             uri -> {
@@ -103,7 +101,6 @@ public class SmartCameraActivity extends AppCompatActivity {
         setContentView(R.layout.activity_smart_camera);
         setupWindowInsets();
 
-        // Инициализация View
         previewView = findViewById(R.id.camera_preview);
         flashButton = findViewById(R.id.flash_button);
         switchCameraButton = findViewById(R.id.switch_camera_button);
@@ -116,11 +113,9 @@ public class SmartCameraActivity extends AppCompatActivity {
         closeResultButton = findViewById(R.id.close_result_button);
         addToCollectionButton = findViewById(R.id.add_to_collection_button);
 
-        // Инициализация логики
         fishIdentifier = new FishIdentifier(this);
         executorService = Executors.newSingleThreadExecutor();
 
-        // Настройка кнопок
         closeButton.setOnClickListener(v -> finish());
         setupFlashButton();
         setupSwitchCameraButton();
@@ -129,7 +124,6 @@ public class SmartCameraActivity extends AppCompatActivity {
         setupAddToCollectionButton();
         setupPhotosButton();
 
-        // Запрос разрешений и запуск камеры
         if (allPermissionsGranted()) {
             startCamera();
         } else {
@@ -162,15 +156,11 @@ public class SmartCameraActivity extends AppCompatActivity {
         });
     }
 
-    // =======================================================
-    //     ГЛАВНОЕ ИЗМЕНЕНИЕ: Создаем уникальное имя файла
-    // =======================================================
     private Uri saveBitmapToCache(Bitmap bitmap) {
         try {
             File cachePath = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "temp_images");
             cachePath.mkdirs();
 
-            // Создаем уникальное имя файла на основе текущего времени
             String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmssSSS", Locale.getDefault()).format(new Date());
             String fileName = "recognized_fish_" + timeStamp + ".jpg";
             File imageFile = new File(cachePath, fileName);
@@ -189,7 +179,6 @@ public class SmartCameraActivity extends AppCompatActivity {
             return null;
         }
     }
-    // =======================================================
 
     private void setupPhotosButton() {
         photosButton.setOnClickListener(v -> galleryLauncher.launch("image/*"));

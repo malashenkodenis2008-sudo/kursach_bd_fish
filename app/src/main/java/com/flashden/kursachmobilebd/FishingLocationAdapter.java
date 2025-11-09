@@ -40,7 +40,6 @@ public class FishingLocationAdapter extends RecyclerView.Adapter<FishingLocation
     @NonNull
     @Override
     public LocationViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        // Используем новый макет item_fishing_location_card
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_fishing_location_card, parent, false);
         return new LocationViewHolder(view);
     }
