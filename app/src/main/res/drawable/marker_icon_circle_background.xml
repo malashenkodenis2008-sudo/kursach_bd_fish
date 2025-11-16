@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+
+    <!-- Цветной ободок -->
+    <stroke
+        android:width="3dp"
+        android:color="#007AFF" /> <!-- Синий цвет ободка -->
+
+    <!-- Прозрачная заливка внутри -->
+    <solid android:color="@android:color/transparent" />
+
+</shape>

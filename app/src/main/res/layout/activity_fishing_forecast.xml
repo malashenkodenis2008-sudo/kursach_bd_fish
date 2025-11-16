@@ -127,6 +127,7 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:theme="@style/CustomNavigationView"
         android:background="#212121"
         app:headerLayout="@layout/nav_header"
         app:itemBackground="?attr/selectableItemBackground"

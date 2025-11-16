@@ -94,4 +94,18 @@
         <item name="strokeColor">@color/button_toggle_stroke_color</item>
     </style>
 
+    <style name="CustomNavigationView" parent="Widget.MaterialComponents.NavigationView">
+        <!-- Цвет фона -->
+        <item name="android:background">#212121</item>
+        <!-- Цвет иконок -->
+        <item name="itemIconTint">#B0FFFFFF</item>
+        <!-- Цвет текста -->
+        <item name="itemTextColor">@android:color/white</item>
+        <!-- Цвет фона при нажатии на элемент -->
+        <item name="itemBackground">?attr/selectableItemBackground</item>
+        <!-- ВАЖНО: Цвет стрелочки для раскрывающихся списков -->
+        <item name="android:textColorSecondary">#B0FFFFFF</item>
+    </style>
+    
+
 </resources>

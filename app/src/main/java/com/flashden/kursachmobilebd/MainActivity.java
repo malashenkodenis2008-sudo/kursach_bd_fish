@@ -129,18 +129,29 @@ public class MainActivity extends AppCompatActivity {
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
-            item.setChecked(true);
-            if (id == R.id.nav_profile) {
-                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-            } else if (id == R.id.nav_weather) {
-            } else if (id == R.id.nav_fishing) {
-                startActivity(new Intent(MainActivity.this, FishingForecastActivity.class));
-            } else if (id == R.id.nav_camera) {
-                startActivity(new Intent(MainActivity.this, SmartCameraActivity.class));
-            } else if (id == R.id.nav_collection) {
-                startActivity(new Intent(MainActivity.this, CollectionActivity.class));
-            }
+
+//            // Если клик по подменю, показываем Toast и не закрываем шторку
+//            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
+//                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
+//                return false;
+//            }
+
+            // Для всех остальных пунктов закрываем шторку
             drawerLayout.closeDrawer(GravityCompat.START);
+
+            // И выполняем действие
+            if (id == R.id.nav_profile) {
+                startActivity(new Intent(this, ProfileActivity.class));
+            } else if (id == R.id.nav_fishing) {
+                startActivity(new Intent(this, FishingForecastActivity.class));
+            } else if (id == R.id.nav_camera) {
+                startActivity(new Intent(this, SmartCameraActivity.class));
+            } else if (id == R.id.nav_collection) {
+                startActivity(new Intent(this, CollectionActivity.class));
+            } else if (id == R.id.nav_maps) {
+                startActivity(new Intent(this, MapActivity.class));
+            }
+
             return true;
         });
 
