@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Animation;
@@ -159,26 +160,37 @@ public class FishingForecastActivity extends AppCompatActivity {
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
+            Menu menu = navigationView.getMenu();
 
-//            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
-//                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-//                return false;
-//            }
+            if (id == R.id.nav_literature) {
+                boolean isVisible = menu.findItem(R.id.nav_sub_rods).isVisible();
+                menu.setGroupVisible(R.id.group_submenu, !isVisible);
+                return true;
+            }
+
+            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
+                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
+                item.setChecked(true);
+                return true;
+            }
 
             drawerLayout.closeDrawer(GravityCompat.START);
+            menu.setGroupVisible(R.id.group_submenu, false);
 
-            if (id == R.id.nav_profile) {
-                startActivity(new Intent(this, ProfileActivity.class));
-            } else if (id == R.id.nav_weather) {
-                startActivity(new Intent(this, MainActivity.class));
-                finish();
-            } else if (id == R.id.nav_camera) {
-                startActivity(new Intent(this, SmartCameraActivity.class));
-            } else if (id == R.id.nav_collection) {
-                startActivity(new Intent(this, CollectionActivity.class));
-            } else if (id == R.id.nav_maps) {
-                startActivity(new Intent(this, MapActivity.class));
-            }
+            new Handler().postDelayed(() -> {
+                if (id == R.id.nav_profile) {
+                    startActivity(new Intent(this, ProfileActivity.class));
+                } else if (id == R.id.nav_weather) {
+                    startActivity(new Intent(this, MainActivity.class));
+                    finish();
+                } else if (id == R.id.nav_camera) {
+                    startActivity(new Intent(this, SmartCameraActivity.class));
+                } else if (id == R.id.nav_collection) {
+                    startActivity(new Intent(this, CollectionActivity.class));
+                } else if (id == R.id.nav_maps) {
+                    startActivity(new Intent(this, MapActivity.class));
+                }
+            }, 250);
 
             return true;
         });

@@ -32,20 +32,44 @@
             android:id="@+id/nav_literature"
             android:icon="@drawable/ic_menu_literature"
             android:title="Литература" />
+    </group>
+
+    <!-- Группа для подменю, изначально скрыта -->
+    <group
+        android:id="@+id/group_submenu"
+        android:checkableBehavior="single"
+        android:visible="false">
+        <item
+            android:id="@+id/nav_sub_rods"
+            android:title="Удочки"
+            android:icon="@drawable/ic_menu_rods_indented"/>
+        <item
+            android:id="@+id/nav_sub_fish"
+            android:title="Рыбы"
+            android:icon="@drawable/ic_menu_fish_species_indented"/>
+        <item
+            android:id="@+id/nav_sub_reels"
+            android:title="Катушки"
+            android:icon="@drawable/ic_menu_reels_indented"/>
+        <item
+            android:id="@+id/nav_sub_lines"
+            android:title="Лески"
+            android:icon="@drawable/ic_menu_lines_indented"/>
+
+    </group>
+
+    <group
+        android:id="@+id/group_bottom"
+        android:checkableBehavior="single">
         <item
             android:id="@+id/nav_maps"
             android:icon="@drawable/ic_menu_maps"
             android:title="Карты" />
-    </group>
-
-    <group
-        android:id="@+id/group2"
-        android:checkableBehavior="none">
         <item
             android:id="@+id/nav_help"
             android:icon="@drawable/ic_menu_help"
-            android:title="Возможности" />
+            android:title="Возможности"
+            android:checkable="false" />
     </group>
-
 
 </menu>

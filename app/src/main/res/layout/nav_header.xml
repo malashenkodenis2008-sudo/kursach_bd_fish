@@ -9,28 +9,31 @@
     android:orientation="vertical"
     android:theme="@style/ThemeOverlay.AppCompat.Dark">
 
+    <!-- ИЗМЕНЕНЫ ВЕРХНИЙ И НИЖНИЙ ОТСТУПЫ ДЛЯ УМЕНЬШЕНИЯ ПРОСТРАНСТВА -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingLeft="24dp"
-        android:paddingTop="48dp"
+        android:paddingTop="32dp"
         android:paddingRight="24dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="24dp">
 
+        <!-- ИЗМЕНЕН РАЗМЕР ИЗОБРАЖЕНИЯ (УВЕЛИЧЕН) -->
         <de.hdodenhof.circleimageview.CircleImageView
             android:id="@+id/ivProfilePic"
-            android:layout_width="70dp"
-            android:layout_height="70dp"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
             android:src="@drawable/ic_menu_profile"
             app:civ_border_color="@android:color/white"
             app:civ_border_width="2dp"/>
 
+        <!-- ИЗМЕНЕН ВЕРХНИЙ ОТСТУП ДЛЯ ТЕКСТА -->
         <TextView
             android:id="@+id/tvUsername"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:textColor="@android:color/white"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -48,7 +51,6 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="8dp"
         android:background="#40FFFFFF" />
 
 </LinearLayout>

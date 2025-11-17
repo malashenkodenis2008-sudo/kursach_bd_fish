@@ -6,9 +6,11 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -129,28 +131,36 @@ public class MainActivity extends AppCompatActivity {
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
+            Menu menu = navigationView.getMenu();
 
-//            // Если клик по подменю, показываем Toast и не закрываем шторку
-//            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
-//                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-//                return false;
-//            }
-
-            // Для всех остальных пунктов закрываем шторку
-            drawerLayout.closeDrawer(GravityCompat.START);
-
-            // И выполняем действие
-            if (id == R.id.nav_profile) {
-                startActivity(new Intent(this, ProfileActivity.class));
-            } else if (id == R.id.nav_fishing) {
-                startActivity(new Intent(this, FishingForecastActivity.class));
-            } else if (id == R.id.nav_camera) {
-                startActivity(new Intent(this, SmartCameraActivity.class));
-            } else if (id == R.id.nav_collection) {
-                startActivity(new Intent(this, CollectionActivity.class));
-            } else if (id == R.id.nav_maps) {
-                startActivity(new Intent(this, MapActivity.class));
+            if (id == R.id.nav_literature) {
+                boolean isVisible = menu.findItem(R.id.nav_sub_rods).isVisible();
+                menu.setGroupVisible(R.id.group_submenu, !isVisible);
+                return true;
             }
+
+            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
+                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
+                item.setChecked(true);
+                return true;
+            }
+
+            drawerLayout.closeDrawer(GravityCompat.START);
+            menu.setGroupVisible(R.id.group_submenu, false);
+
+            new Handler().postDelayed(() -> {
+                if (id == R.id.nav_profile) {
+                    startActivity(new Intent(this, ProfileActivity.class));
+                } else if (id == R.id.nav_fishing) {
+                    startActivity(new Intent(this, FishingForecastActivity.class));
+                } else if (id == R.id.nav_camera) {
+                    startActivity(new Intent(this, SmartCameraActivity.class));
+                } else if (id == R.id.nav_collection) {
+                    startActivity(new Intent(this, CollectionActivity.class));
+                } else if (id == R.id.nav_maps) {
+                    startActivity(new Intent(this, MapActivity.class));
+                }
+            }, 250);
 
             return true;
         });

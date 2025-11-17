@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Состояние 1: Пункт ВЫБРАН (активный экран) -->
+    <item android:drawable="@drawable/nav_item_background_checked" android:state_checked="true" />
+
+    <!-- Состояние 2: Любое другое состояние (включая нажатие) -->
+    <item android:drawable="@drawable/nav_item_ripple_effect" />
+
+</selector>

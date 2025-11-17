@@ -13,9 +13,11 @@ import android.graphics.drawable.ColorDrawable;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
@@ -101,7 +103,6 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        // ВОТ ЭТО ИЗМЕНЕНИЕ:
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
         setContentView(R.layout.activity_map);
@@ -471,7 +472,6 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         }
     }
 
-
     @Override
     protected void onResume() { super.onResume(); updateNavHeader(); }
     private void setupCustomMapButtons() {
@@ -537,26 +537,37 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
+            Menu menu = navigationView.getMenu();
 
-//            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
-//                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-//                return false;
-//            }
+            if (id == R.id.nav_literature) {
+                boolean isVisible = menu.findItem(R.id.nav_sub_rods).isVisible();
+                menu.setGroupVisible(R.id.group_submenu, !isVisible);
+                return true;
+            }
+
+            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
+                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
+                item.setChecked(true);
+                return true;
+            }
 
             drawerLayout.closeDrawer(GravityCompat.START);
+            menu.setGroupVisible(R.id.group_submenu, false);
 
-            if (id == R.id.nav_profile) {
-                startActivity(new Intent(this, ProfileActivity.class));
-            } else if (id == R.id.nav_weather) {
-                startActivity(new Intent(this, MainActivity.class));
-                finish();
-            } else if (id == R.id.nav_fishing) {
-                startActivity(new Intent(this, FishingForecastActivity.class));
-            } else if (id == R.id.nav_camera) {
-                startActivity(new Intent(this, SmartCameraActivity.class));
-            } else if (id == R.id.nav_collection) {
-                startActivity(new Intent(this, CollectionActivity.class));
-            }
+            new Handler().postDelayed(() -> {
+                if (id == R.id.nav_profile) {
+                    startActivity(new Intent(this, ProfileActivity.class));
+                } else if (id == R.id.nav_weather) {
+                    startActivity(new Intent(this, MainActivity.class));
+                    finish();
+                } else if (id == R.id.nav_fishing) {
+                    startActivity(new Intent(this, FishingForecastActivity.class));
+                } else if (id == R.id.nav_camera) {
+                    startActivity(new Intent(this, SmartCameraActivity.class));
+                } else if (id == R.id.nav_collection) {
+                    startActivity(new Intent(this, CollectionActivity.class));
+                }
+            }, 250);
 
             return true;
         });
