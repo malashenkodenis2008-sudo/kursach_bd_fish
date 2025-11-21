@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawer_layout_rod_guide"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".RodGuideActivity">
+
+    <LinearLayout
+        android:id="@+id/main_content_rod_guide"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0F172A"
+        android:orientation="vertical">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appBarLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1F293D">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toolbar_rod_guide"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                app:contentInsetStart="0dp"
+                app:title="">
+
+                <!-- Левая кнопка меню -->
+                <ImageButton
+                    android:id="@+id/btn_menu_rod_guide"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="start"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Меню"
+                    android:src="@drawable/ic_menu"
+                    android:padding="10dp"
+                    app:tint="@android:color/white" />
+
+                <!-- Заголовок по центру -->
+                <TextView
+                    android:id="@+id/tvToolbarTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="Удилища"
+                    android:textColor="@android:color/white"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <!-- Контейнер для правых кнопок -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end"
+                    android:orientation="horizontal">
+
+                    <!-- Кнопка "Содержание" -->
+                    <ImageButton
+                        android:id="@+id/btn_contents_rod_guide"
+                        android:layout_width="48dp"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Содержание"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_contents_placeholder"
+                        app:tint="@android:color/white" />
+
+                    <!-- Кнопка "Настройки" -->
+                    <ImageButton
+                        android:id="@+id/btn_settings_rod_guide"
+                        android:layout_width="48dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Настройки отображения"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_settings_material"
+                        app:tint="@android:color/white" />
+                </LinearLayout>
+            </com.google.android.material.appbar.MaterialToolbar>
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/nested_scroll_view_rod"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <!-- ===================== НАЧАЛО ИСПРАВЛЕНИЙ ===================== -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/header_intro"
+                        style="@style/FishDetailHeader"
+                        android:text="Общие сведения" />
+                    <TextView
+                        android:id="@+id/tv_section_intro"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_action"
+                        style="@style/FishDetailHeader"
+                        android:text="Строй удилища" />
+                    <ImageView
+                        android:id="@+id/iv_image_action"
+                        style="@style/GuideImage" />
+                    <TextView
+                        android:id="@+id/tv_section_action"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_spinning"
+                        style="@style/FishDetailHeader"
+                        android:text="Спиннинговые удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_spinning"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_fly_fishing"
+                        style="@style/FishDetailHeader"
+                        android:text="Нахлыстовые удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_fly_fishing"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_feeder"
+                        style="@style/FishDetailHeader"
+                        android:text="Фидерные удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_feeder"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_match"
+                        style="@style/FishDetailHeader"
+                        android:text="Матчевые удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_match"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_pole"
+                        style="@style/FishDetailHeader"
+                        android:text="Маховые удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_pole"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_bolognese"
+                        style="@style/FishDetailHeader"
+                        android:text="Болонские удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_bolognese"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_casting"
+                        style="@style/FishDetailHeader"
+                        android:text="Кастинговые удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_casting"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_boat_ice"
+                        style="@style/FishDetailHeader"
+                        android:text="Бортовые и зимние удочки" />
+                    <TextView
+                        android:id="@+id/tv_section_boat_ice"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_materials"
+                        style="@style/FishDetailHeader"
+                        android:text="Материалы удилища" />
+                    <TextView
+                        android:id="@+id/tv_section_materials"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_handle"
+                        style="@style/FishDetailHeader"
+                        android:text="Рукоятка" />
+                    <TextView
+                        android:id="@+id/tv_section_handle"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_guides"
+                        style="@style/FishDetailHeader"
+                        android:text="Пропускные кольца" />
+                    <ImageView
+                        android:id="@+id/iv_image_guides"
+                        style="@style/GuideImage" />
+                    <TextView
+                        android:id="@+id/tv_section_guides"
+                        style="@style/FishDetailText" />
+
+                    <TextView
+                        android:id="@+id/header_reel_seat"
+                        style="@style/FishDetailHeader"
+                        android:text="Виды катушкодержателей" />
+                    <ImageView
+                        android:id="@+id/iv_image_reel_seat"
+                        style="@style/GuideImage" />
+                    <TextView
+                        android:id="@+id/tv_section_reel_seat"
+                        style="@style/FishDetailText" />
+                </LinearLayout>
+                <!-- ===================== КОНЕЦ ИСПРАВЛЕНИЙ ===================== -->
+
+            </androidx.core.widget.NestedScrollView>
+
+            <ProgressBar
+                android:id="@+id/progressBarRodGuide"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/nav_view_rod_guide"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#212121"
+        android:theme="@style/CustomNavigationView"
+        app:headerLayout="@layout/nav_header"
+
+
+        app:itemBackground="@drawable/nav_item_selected_background"
+
+
+        app:itemHorizontalPadding="16dp"
+        app:itemIconTint="#B0FFFFFF"
+        app:itemTextColor="@android:color/white"
+        app:menu="@menu/nav_menu" />
+
+</androidx.drawerlayout.widget.DrawerLayout>

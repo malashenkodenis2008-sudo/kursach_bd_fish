@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/scroll_to_intro" android:title="Виды лески" />
+    <item android:id="@+id/scroll_to_mono" android:title="Монофиламентная леска" />
+    <item android:id="@+id/scroll_to_copolymer" android:title="Сополимерная леска" />
+    <item android:id="@+id/scroll_to_high_polymer" android:title="Высокополимерная леска" />
+    <item android:id="@+id/scroll_to_fluoro" android:title="Флюорокарбоновая леска" />
+    <item android:id="@+id/scroll_to_braid" android:title="Плетеный шнур" />
+    <item android:id="@+id/scroll_to_color" android:title="О цвете лески" />
+    <item android:id="@+id/scroll_to_strength" android:title="Прочность лески" />
+    <item android:id="@+id/scroll_to_gravity" android:title="Удельный вес лески" />
+</menu>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/scroll_to_intro" android:title="Виды рыболовных катушек" />
+    <item android:id="@+id/scroll_to_spinning" android:title="Безынерционные катушки" />
+    <item android:id="@+id/scroll_to_inertial" android:title="Инерционные катушки" />
+    <item android:id="@+id/scroll_to_multiplier" android:title="Мультипликаторные катушки" />
+    <item android:id="@+id/scroll_to_characteristics" android:title="Основные характеристики" />
+</menu>

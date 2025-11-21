@@ -8,6 +8,7 @@ import androidx.core.view.WindowInsetsCompat;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log; // <-- Добавьте этот импорт, если его нет
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -115,6 +116,11 @@ public class RegisterActivity extends AppCompatActivity {
                                 additionalInfoData.put("email", email);
                                 additionalInfoDocRef.set(additionalInfoData);
 
+                                // ===== НОВЫЙ КОД ЗДЕСЬ =====
+                                // Создаем 4 категории справочника для нового пользователя
+                                createFishermanGuideForUser(uid);
+                                // ===== КОНЕЦ НОВОГО КОДА =====
+
                                 user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
                                     if (verificationTask.isSuccessful()) {
                                         Toast.makeText(RegisterActivity.this, "Письмо для подтверждения отправлено.", Toast.LENGTH_LONG).show();
@@ -134,6 +140,24 @@ public class RegisterActivity extends AppCompatActivity {
                 });
     }
 
+    // НОВЫЙ МЕТОД ДЛЯ СОЗДАНИЯ СПРАВОЧНИКА
+    private void createFishermanGuideForUser(String uid) {
+        String[] categories = {"Рыбы", "Катушки", "Удилища", "Лески"};
+
+        for (String category : categories) {
+            Map<String, Object> guideCategory = new HashMap<>();
+            guideCategory.put("user_id", uid);
+            guideCategory.put("category_name", category);
+
+            db.collection("fishermans_guide").add(guideCategory)
+                    .addOnSuccessListener(documentReference -> {
+                        Log.d("Firestore", "Категория '" + category + "' добавлена для пользователя " + uid);
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.w("Firestore", "Ошибка добавления категории '" + category + "'", e);
+                    });
+        }
+    }
 
     private String generateHash() {
         try {

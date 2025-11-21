@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawer_layout_line_guide"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".LineGuideActivity">
+
+    <LinearLayout
+        android:id="@+id/main_content_line_guide"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0F172A"
+        android:orientation="vertical">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appBarLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1F293D">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toolbar_line_guide"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                app:contentInsetStart="0dp"
+                app:title="">
+
+                <ImageButton
+                    android:id="@+id/btn_menu_line_guide"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="start"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Меню"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_menu"
+                    app:tint="@android:color/white" />
+
+                <TextView
+                    android:id="@+id/tvToolbarTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="Лески"
+                    android:textColor="@android:color/white"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/btn_contents_line_guide"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Содержание"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_contents_placeholder"
+                        app:tint="@android:color/white" />
+
+                    <ImageButton
+                        android:id="@+id/btn_settings_line_guide"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Настройки отображения"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_settings_material"
+                        app:tint="@android:color/white" />
+                </LinearLayout>
+            </com.google.android.material.appbar.MaterialToolbar>
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/nested_scroll_view_line"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView android:id="@+id/header_intro" style="@style/FishDetailHeader" android:text="Виды лески" />
+                    <TextView android:id="@+id/tv_section_intro" style="@style/FishDetailText" />
+
+                    <TextView android:id="@+id/header_mono" style="@style/FishDetailHeader" android:text="Монофиламентная леска" />
+                    <TextView android:id="@+id/tv_section_mono" style="@style/FishDetailText" />
+
+                    <TextView android:id="@+id/header_copolymer" style="@style/FishDetailHeader" android:text="Сополимерная леска" />
+                    <TextView android:id="@+id/tv_section_copolymer" style="@style/FishDetailText" />
+
+                    <TextView android:id="@+id/header_high_polymer" style="@style/FishDetailHeader" android:text="Высокополимерная леска" />
+                    <TextView android:id="@+id/tv_section_high_polymer" style="@style/FishDetailText" />
+
+                    <TextView android:id="@+id/header_fluoro" style="@style/FishDetailHeader" android:text="Флюорокарбоновая леска" />
+                    <TextView android:id="@+id/tv_section_fluoro" style="@style/FishDetailText" />
+
+                    <!-- === ПЛЕТЕНЫЙ ШНУР (С КАРТИНКОЙ) === -->
+                    <TextView android:id="@+id/header_braid" style="@style/FishDetailHeader" android:text="Плетеный шнур" />
+                    <ImageView android:id="@+id/iv_braid_image" style="@style/GuideImage" />
+                    <TextView android:id="@+id/tv_section_braid" style="@style/FishDetailText" />
+
+                    <!-- === О ЦВЕТЕ ЛЕСКИ (С КАРТИНКОЙ) === -->
+                    <TextView android:id="@+id/header_color" style="@style/FishDetailHeader" android:text="О цвете лески" />
+                    <ImageView android:id="@+id/iv_color_image" style="@style/GuideImage" />
+                    <TextView android:id="@+id/tv_section_color" style="@style/FishDetailText" />
+
+                    <!-- === ПРОЧНОСТЬ ЛЕСКИ (С КАРТИНКОЙ) === -->
+                    <TextView android:id="@+id/header_strength" style="@style/FishDetailHeader" android:text="Прочность лески" />
+                    <ImageView android:id="@+id/iv_strength_image" style="@style/GuideImage" />
+                    <TextView android:id="@+id/tv_section_strength" style="@style/FishDetailText" />
+
+                    <TextView android:id="@+id/header_gravity" style="@style/FishDetailHeader" android:text="Удельный вес лески" />
+                    <TextView android:id="@+id/tv_section_gravity" style="@style/FishDetailText" />
+
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+
+            <ProgressBar
+                android:id="@+id/progressBarLineGuide"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/nav_view_line_guide"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#212121"
+        android:theme="@style/CustomNavigationView"
+        app:headerLayout="@layout/nav_header"
+
+
+        app:itemBackground="@drawable/nav_item_selected_background"
+
+
+        app:itemHorizontalPadding="16dp"
+        app:itemIconTint="#B0FFFFFF"
+        app:itemTextColor="@android:color/white"
+        app:menu="@menu/nav_menu" />
+</androidx.drawerlayout.widget.DrawerLayout>

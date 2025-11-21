@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Разрешения остаются без изменений -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -11,8 +12,15 @@
     <uses-feature android:name="android.hardware.camera.any" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+    <!--
+        ИЗМЕНЕНИЕ 1:
+        Убеждаемся, что android:name указывает на ваш класс Application.
+        Я заменил MyApplication на App, чтобы соответствовать коду, который я дал.
+        Если ваш файл называется MyApplication, оставьте .MyApplication
+    -->
     <application
-        android:name=".MyApplication"
+        android:name=".App"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -46,7 +54,6 @@
         <activity
             android:name="com.canhub.cropper.CropImageActivity"
             android:theme="@style/CropActivityTheme"/>
-
 
         <activity
             android:name=".FishingForecastActivity"
@@ -93,8 +100,33 @@
             android:exported="false"
             android:theme="@style/Theme.MaterialComponents.Light.NoActionBar"/>
 
-        <provider
+        <!--
+            ИЗМЕНЕНИЕ 2:
+            ДОБАВЛЯЕМ НОВУЮ ACTIVITY ДЛЯ СПРАВОЧНИКА РЫБ
+        -->
+        <activity
+            android:name=".FishGuideActivity"
+            android:exported="false" />
 
+        <activity
+            android:name=".FishDetailActivity"
+            android:exported="false" />
+
+
+        <activity
+            android:name=".RodGuideActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ReelGuideActivity"
+            android:exported="false"/>
+
+        <activity
+            android:name=".LineGuideActivity"
+            android:exported="false"/>
+
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
@@ -103,7 +135,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-
 
     </application>
 

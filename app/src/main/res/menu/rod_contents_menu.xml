@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/scroll_to_intro" android:title="Общие сведения" />
+    <item android:id="@+id/scroll_to_action" android:title="Строй удилища" />
+    <item android:id="@+id/scroll_to_spinning" android:title="Спиннинговые удилища" />
+    <item android:id="@+id/scroll_to_fly" android:title="Нахлыстовые удилища" />
+    <item android:id="@+id/scroll_to_feeder" android:title="Фидерные удилища" />
+    <item android:id="@+id/scroll_to_match" android:title="Матчевые удилища" />
+    <item android:id="@+id/scroll_to_pole" android:title="Маховые удилища" />
+    <item android:id="@+id/scroll_to_bolognese" android:title="Болонские удилища" />
+    <item android:id="@+id/scroll_to_casting" android:title="Кастинговые удилища" />
+    <item android:id="@+id/scroll_to_boat_ice" android:title="Бортовые и зимние удочки" />
+    <item android:id="@+id/scroll_to_materials" android:title="Материалы удилища" />
+    <item android:id="@+id/scroll_to_handle" android:title="Рукоятка" />
+    <item android:id="@+id/scroll_to_guides" android:title="Пропускные кольца" />
+    <item android:id="@+id/scroll_to_reel_seat" android:title="Виды катушкодержателей" />
+</menu>

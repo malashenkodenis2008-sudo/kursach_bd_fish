@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -74,6 +75,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+//        FirestoreUploader.uploadLineGuideArticle();
+//        FirestoreUploader.uploadReelGuideArticle();
+//        FirestoreUploader.uploadRodGuideArticle();
+//        FirestoreUploader.uploadAllFishDetails()
+//        FirestoreUploader.uploadAllFishData();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
 
@@ -129,41 +135,80 @@ public class MainActivity extends AppCompatActivity {
             Log.e("MainActivity", "Не удалось изменить область свайпа", e);
         }
 
-        navigationView.setNavigationItemSelectedListener(item -> {
-            int id = item.getItemId();
-            Menu menu = navigationView.getMenu();
+        // НАЧАЛО ИСПРАВЛЕННОГО БЛОКА
 
-            if (id == R.id.nav_literature) {
-                boolean isVisible = menu.findItem(R.id.nav_sub_rods).isVisible();
-                menu.setGroupVisible(R.id.group_submenu, !isVisible);
-                return true;
-            }
+            NavigationView navigationView = findViewById(R.id.nav_view); // Убедитесь, что ID правильный
+            DrawerLayout drawerLayout = findViewById(R.id.drawer_layout); // Убедитесь, что ID правильный
+            navigationView.setCheckedItem(R.id.nav_weather);
 
-            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
-                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-                item.setChecked(true);
-                return true;
-            }
+            navigationView.setNavigationItemSelectedListener(item -> {
+                int id = item.getItemId();
+                Menu menu = navigationView.getMenu();
 
-            drawerLayout.closeDrawer(GravityCompat.START);
-            menu.setGroupVisible(R.id.group_submenu, false);
-
-            new Handler().postDelayed(() -> {
-                if (id == R.id.nav_profile) {
-                    startActivity(new Intent(this, ProfileActivity.class));
-                } else if (id == R.id.nav_fishing) {
-                    startActivity(new Intent(this, FishingForecastActivity.class));
-                } else if (id == R.id.nav_camera) {
-                    startActivity(new Intent(this, SmartCameraActivity.class));
-                } else if (id == R.id.nav_collection) {
-                    startActivity(new Intent(this, CollectionActivity.class));
-                } else if (id == R.id.nav_maps) {
-                    startActivity(new Intent(this, MapActivity.class));
+                // 1. Обработка нажатия на "Справочник"
+                if (id == R.id.nav_literature) {
+                    boolean isSubmenuVisible = menu.findItem(R.id.nav_sub_fish).isVisible();
+                    menu.setGroupVisible(R.id.group_submenu, !isSubmenuVisible);
+                    return true;
                 }
-            }, 250);
 
-            return true;
-        });
+                // 2. Закрываем боковое меню
+                drawerLayout.closeDrawer(GravityCompat.START);
+
+                // 3. Если мы уже на этом экране, ничего не делаем.
+                if (id == R.id.nav_weather) {
+                    return true;
+                }
+
+                // 4. Используем Handler для плавной анимации
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+
+                    // ===================== ИСПРАВЛЕНИЕ ЗДЕСЬ =====================
+                    // Теперь только "Лески" считаются разделом в разработке
+
+                    // ===================== КОНЕЦ ИСПРАВЛЕНИЯ =====================
+
+                    // 6. Основная логика навигации
+                    Intent intent = null;
+                    if (id == R.id.nav_profile) {
+                        intent = new Intent(this, ProfileActivity.class);
+                    } else if (id == R.id.nav_weather) {
+                        intent = new Intent(this, MainActivity.class);
+                    } else if (id == R.id.nav_fishing) {
+                        intent = new Intent(this, FishingForecastActivity.class);
+                    } else if (id == R.id.nav_camera) {
+                        intent = new Intent(this, SmartCameraActivity.class);
+                    } else if (id == R.id.nav_collection) {
+                        intent = new Intent(this, CollectionActivity.class);
+                    } else if (id == R.id.nav_maps) {
+                        intent = new Intent(this, MapActivity.class);
+                    }
+                    else if (id == R.id.nav_sub_fish) {
+                        intent = new Intent(this, FishGuideActivity.class);
+                    } else if (id == R.id.nav_sub_rods) {
+                        intent = new Intent(this, RodGuideActivity.class);
+                    }
+                    // Теперь этот блок будет выполняться
+                    else if (id == R.id.nav_sub_reels) {
+                        intent = new Intent(this, ReelGuideActivity.class);
+                    }
+                    else if (id == R.id.nav_sub_lines) {
+                        intent = new Intent(this, LineGuideActivity.class);
+                    }
+
+                    // 7. Запускаем новый экран и ОБЯЗАТЕЛЬНО закрываем старый
+                    if (intent != null) {
+                        startActivity(intent);
+                        finish();
+                    }
+
+                }, 250);
+
+                return true;
+            });
+
+
+// КОНЕЦ ИСПРАВЛЕННОГО БЛОКА
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
