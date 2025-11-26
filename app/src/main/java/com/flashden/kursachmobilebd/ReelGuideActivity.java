@@ -123,11 +123,7 @@ public class ReelGuideActivity extends AppCompatActivity {
             }
             drawerLayout.closeDrawer(GravityCompat.START);
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (id == R.id.nav_sub_lines) {
-                    Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-                    navigationView.setCheckedItem(R.id.nav_sub_reels);
-                    return;
-                }
+
                 Intent intent = null;
                 if (id == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
                 else if (id == R.id.nav_weather) intent = new Intent(this, MainActivity.class);

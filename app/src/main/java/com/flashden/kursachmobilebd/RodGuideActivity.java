@@ -162,11 +162,6 @@ public class RodGuideActivity extends AppCompatActivity {
                 return true;
             }
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (id == R.id.nav_sub_lines) { // <-- ТОЛЬКО ЭТОТ ПУНКТ В РАЗРАБОТКЕ
-                    Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-                    navigationView.setCheckedItem(R.id.nav_sub_rods);
-                    return;
-                }
                 Intent intent = null;
                 if (id == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
                 else if (id == R.id.nav_weather) intent = new Intent(this, MainActivity.class);
