@@ -289,7 +289,7 @@ public class AddCatchActivity extends AppCompatActivity implements
             try { length = Double.parseDouble(etLength.getText().toString()); } catch (Exception ignored) {}
             catchData.put("Weight", weight);
             catchData.put("Long", length);
-            // =======================================================
+
 
             catchData.put("Place", tvLocation.getText().toString().replace("Нажми, чтобы выбрать", ""));
             catchData.put("Bait", tvLure.getText().toString().replace("Нажми, чтобы выбрать", ""));

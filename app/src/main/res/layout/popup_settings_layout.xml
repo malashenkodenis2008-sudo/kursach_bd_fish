@@ -14,7 +14,7 @@
         android:orientation="vertical"
         android:paddingVertical="8dp">
 
-        <!-- Пункт 1: Шрифт -->
+
         <LinearLayout
             android:id="@+id/option_font"
             android:layout_width="match_parent"
@@ -51,7 +51,7 @@
                 tools:ignore="ContentDescription" />
         </LinearLayout>
 
-        <!-- Пункт 2: Интервал -->
+
         <LinearLayout
             android:id="@+id/option_spacing"
             android:layout_width="match_parent"
@@ -88,7 +88,7 @@
                 tools:ignore="ContentDescription" />
         </LinearLayout>
 
-        <!-- Пункт 3: Контраст -->
+
         <LinearLayout
             android:id="@+id/option_contrast"
             android:layout_width="match_parent"

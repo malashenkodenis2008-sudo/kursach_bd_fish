@@ -26,6 +26,6 @@ public class FishInfo {
     @PropertyName("image_name")
     public String imageName;
 
-    // Пустой конструктор обязателен для Firestore
+
     public FishInfo() {}
 }

@@ -48,7 +48,7 @@ public class MarkerIconAdapter extends RecyclerView.Adapter<MarkerIconAdapter.Ic
         return selectedPosition;
     }
 
-    // <-- НОВЫЙ МЕТОД, КОТОРЫЙ Я ЗАБЫЛ ДОБАВИТЬ -->
+
     public void setSelectedPosition(int position) {
         if (position >= 0 && position < iconList.size()) {
             notifyItemChanged(selectedPosition);

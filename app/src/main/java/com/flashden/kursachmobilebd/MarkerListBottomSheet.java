@@ -99,27 +99,27 @@ public class MarkerListBottomSheet extends BottomSheetDialogFragment {
             View bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
 
             if (window != null && bottomSheet != null) {
-                // 1. Позволяем нашему макету рисовать "под" системными панелями
+
                 WindowCompat.setDecorFitsSystemWindows(window, false);
 
-                // 2. Устанавливаем цвет системных панелей в цвет фона нашего BottomSheet
+
                 int backgroundColor = Color.parseColor("#212A3E");
                 window.setStatusBarColor(backgroundColor);
                 window.setNavigationBarColor(backgroundColor);
 
-                // 3. Указываем системе, что фон темный, чтобы иконки (часы, батарея) стали светлыми
+
                 WindowInsetsControllerCompat insetsController = WindowCompat.getInsetsController(window, bottomSheet);
                 if (insetsController != null) {
-                    insetsController.setAppearanceLightStatusBars(false); // Иконки в статус-баре -> светлые
-                    insetsController.setAppearanceLightNavigationBars(false); // Кнопки в навигации -> светлые
+                    insetsController.setAppearanceLightStatusBars(false);
+                    insetsController.setAppearanceLightNavigationBars(false);
                 }
 
-                // 4. Настраиваем поведение BottomSheet, чтобы он сразу открывался на весь экран
+
                 BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
                 behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
                 behavior.setSkipCollapsed(true);
 
-                // 5. Устанавливаем отступы для самого контента, чтобы он не заезжал под системные иконки
+
                 ViewCompat.setOnApplyWindowInsetsListener(bottomSheet, (v, insets) -> {
                     int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
                     int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;

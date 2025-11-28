@@ -49,7 +49,6 @@ public class LineGuideActivity extends AppCompatActivity {
     private TextView tvIntro, tvMono, tvCopolymer, tvHighPolymer, tvFluoro, tvBraid, tvColor, tvStrength, tvGravity;
     private TextView headerIntro, headerMono, headerCopolymer, headerHighPolymer, headerFluoro, headerBraid, headerColor, headerStrength, headerGravity;
 
-    // Переменные для картинок
     private ImageView ivBraid, ivColor, ivStrength;
 
     private int currentFontSize = 14;
@@ -87,7 +86,10 @@ public class LineGuideActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onResume() { super.onResume(); updateNavHeader(); }
+    protected void onResume() {
+        super.onResume();
+        updateNavHeader();
+    }
 
     private void initViews() {
         drawerLayout = findViewById(R.id.drawer_layout_line_guide);
@@ -114,7 +116,6 @@ public class LineGuideActivity extends AppCompatActivity {
         headerStrength = findViewById(R.id.header_strength);
         headerGravity = findViewById(R.id.header_gravity);
 
-        // Инициализация картинок
         ivBraid = findViewById(R.id.iv_braid_image);
         ivColor = findViewById(R.id.iv_color_image);
         ivStrength = findViewById(R.id.iv_strength_image);
@@ -162,7 +163,68 @@ public class LineGuideActivity extends AppCompatActivity {
     }
 
     private void updateNavHeader() {
-        // ... Этот метод остается без изменений ...
+        NavigationView navigationView = findViewById(R.id.nav_view_line_guide);
+        View headerView = navigationView.getHeaderView(0);
+        TextView tvUsername = headerView.findViewById(R.id.tvUsername);
+        TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
+        ImageView ivProfilePic = headerView.findViewById(R.id.ivProfilePic);
+
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            tvUserEmail.setText(user.getEmail());
+
+            db.collection("aditional_information_for_user").document(user.getUid()).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
+                            String imageUrl = documentSnapshot.getString("profileImageUrl");
+                            if (imageUrl != null && !imageUrl.isEmpty()) {
+                                Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+                            } else {
+                                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+                            }
+                        } else {
+                            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+                        }
+                    });
+
+            ivProfilePic.setOnClickListener(v -> {
+                startActivity(new Intent(LineGuideActivity.this, ProfileActivity.class));
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
+
+            if (!TextUtils.isEmpty(userDataManager.firstName)) {
+                tvUsername.setText(userDataManager.firstName);
+            } else if (!TextUtils.isEmpty(userDataManager.username)) {
+                tvUsername.setText(userDataManager.username);
+            } else {
+                tvUsername.setText("Загрузка...");
+                db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
+                    if (userDoc.exists()) {
+                        userDataManager.username = userDoc.getString("username");
+                    }
+                    db.collection("aditional_information_for_user").document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
+                        if (additionalInfoDoc.exists()) {
+                            userDataManager.firstName = additionalInfoDoc.getString("firstName");
+                        }
+                        if (!TextUtils.isEmpty(userDataManager.firstName)) {
+                            tvUsername.setText(userDataManager.firstName);
+                        } else if (!TextUtils.isEmpty(userDataManager.username)) {
+                            tvUsername.setText(userDataManager.username);
+                        } else {
+                            tvUsername.setText("Имя не указано");
+                        }
+                    });
+                });
+            }
+        } else {
+            tvUsername.setText("Гость");
+            tvUserEmail.setText("Войдите в аккаунт");
+            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+            ivProfilePic.setOnClickListener(v -> {
+                startActivity(new Intent(LineGuideActivity.this, LoginActivity.class));
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
+        }
     }
 
     private void loadArticle() {
@@ -188,7 +250,7 @@ public class LineGuideActivity extends AppCompatActivity {
         tvStrength.setText(article.sectionStrength);
         tvGravity.setText(article.sectionGravity);
 
-        // Загрузка картинок
+
         loadImage("pletennaya_leska", ivBraid);
         loadImage("o_cvete_leski", ivColor);
         loadImage("procnost_leski", ivStrength);
@@ -205,7 +267,22 @@ public class LineGuideActivity extends AppCompatActivity {
     }
 
     private void showContentsPopup(View v) {
-        // ... Этот метод остается без изменений ...
+        PopupMenu popup = new PopupMenu(this, v);
+        popup.getMenuInflater().inflate(R.menu.line_contents_menu, popup.getMenu());
+        popup.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.scroll_to_intro) scrollToView(headerIntro);
+            else if (id == R.id.scroll_to_mono) scrollToView(headerMono);
+            else if (id == R.id.scroll_to_copolymer) scrollToView(headerCopolymer);
+            else if (id == R.id.scroll_to_high_polymer) scrollToView(headerHighPolymer);
+            else if (id == R.id.scroll_to_fluoro) scrollToView(headerFluoro);
+            else if (id == R.id.scroll_to_braid) scrollToView(headerBraid);
+            else if (id == R.id.scroll_to_color) scrollToView(headerColor);
+            else if (id == R.id.scroll_to_strength) scrollToView(headerStrength);
+            else if (id == R.id.scroll_to_gravity) scrollToView(headerGravity);
+            return true;
+        });
+        popup.show();
     }
 
     private void scrollToView(View view) { if (view != null) nestedScrollView.smoothScrollTo(0, view.getTop()); }

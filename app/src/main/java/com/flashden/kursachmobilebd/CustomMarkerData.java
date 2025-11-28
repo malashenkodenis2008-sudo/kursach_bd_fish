@@ -10,8 +10,8 @@ public class CustomMarkerData implements Serializable {
     private final String snippet;
     private final int iconResId;
     private final String iconType;
-    private final String documentId; // <-- НОВОЕ ПОЛЕ
-    private final Date creationDate; // <-- НОВОЕ ПОЛЕ
+    private final String documentId;
+    private final Date creationDate;
 
     public CustomMarkerData(LatLng position, String title, String snippet, int iconResId, String iconType, String documentId, Date creationDate) {
         this.position = position;
@@ -23,7 +23,7 @@ public class CustomMarkerData implements Serializable {
         this.creationDate = creationDate;
     }
 
-    // Оставим старый конструктор для обратной совместимости при создании
+
     public CustomMarkerData(LatLng position, String title, String snippet, int iconResId, String iconType) {
         this(position, title, snippet, iconResId, iconType, null, null);
     }
@@ -49,7 +49,7 @@ public class CustomMarkerData implements Serializable {
         return iconType;
     }
 
-    public String getDocumentId() { return documentId; } // <-- НОВЫЙ GETTER
+    public String getDocumentId() { return documentId; }
 
-    public Date getCreationDate() { return creationDate; } // <-- НОВЫЙ GETTER
+    public Date getCreationDate() { return creationDate; }
 }

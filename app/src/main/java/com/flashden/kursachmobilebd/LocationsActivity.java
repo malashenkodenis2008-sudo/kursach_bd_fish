@@ -42,7 +42,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class LocationsActivity extends AppCompatActivity implements CityAdapter.OnCityClickListener {
 
-    private static final String API_KEY = "4ea12750e83341aeb38184051252810";
+    private static final String API_KEY = "0917d17824a14b14938155310252611";
     private static final String CITIES_COLLECTION = "user_cities";
     private static final String COUNTERS_COLLECTION = "Auto_increment_schetchik_add_inf";
     private static final String WEATHER_COUNTER_DOC = "weather_counter";

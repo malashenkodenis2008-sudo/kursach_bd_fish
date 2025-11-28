@@ -27,7 +27,6 @@
                 app:contentInsetStart="0dp"
                 app:title="">
 
-                <!-- Левая кнопка меню -->
                 <ImageButton
                     android:id="@+id/btn_menu_rod_guide"
                     android:layout_width="48dp"
@@ -39,7 +38,7 @@
                     android:padding="10dp"
                     app:tint="@android:color/white" />
 
-                <!-- Заголовок по центру -->
+
                 <TextView
                     android:id="@+id/tvToolbarTitle"
                     android:layout_width="wrap_content"
@@ -50,14 +49,14 @@
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
-                <!-- Контейнер для правых кнопок -->
+
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:layout_gravity="end"
                     android:orientation="horizontal">
 
-                    <!-- Кнопка "Содержание" -->
+
                     <ImageButton
                         android:id="@+id/btn_contents_rod_guide"
                         android:layout_width="48dp"
@@ -68,7 +67,7 @@
                         android:src="@drawable/ic_contents_placeholder"
                         app:tint="@android:color/white" />
 
-                    <!-- Кнопка "Настройки" -->
+
                     <ImageButton
                         android:id="@+id/btn_settings_rod_guide"
                         android:layout_width="48dp"
@@ -92,7 +91,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
-                <!-- ===================== НАЧАЛО ИСПРАВЛЕНИЙ ===================== -->
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -220,7 +219,7 @@
                         android:id="@+id/tv_section_reel_seat"
                         style="@style/FishDetailText" />
                 </LinearLayout>
-                <!-- ===================== КОНЕЦ ИСПРАВЛЕНИЙ ===================== -->
+
 
             </androidx.core.widget.NestedScrollView>
 

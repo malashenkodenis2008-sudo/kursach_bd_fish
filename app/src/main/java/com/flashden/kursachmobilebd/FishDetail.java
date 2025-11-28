@@ -22,6 +22,5 @@ public class FishDetail {
     @PropertyName("fishing_features_desc")
     public String fishingFeaturesDesc;
 
-    // Пустой конструктор для Firestore
     public FishDetail() {}
 }

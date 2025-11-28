@@ -93,7 +93,7 @@ public class FishGuideAdapter extends RecyclerView.Adapter<FishGuideAdapter.Fish
             itemView.setOnClickListener(v -> {
                 Intent intent = new Intent(context, FishDetailActivity.class);
                 intent.putExtra(FishDetailActivity.EXTRA_FISH_NAME, fish.commonName);
-                // ИСПРАВЛЕНИЕ: Передаем имя файла картинки
+
                 intent.putExtra(FishDetailActivity.EXTRA_FISH_IMAGE_NAME, fish.imageName);
                 context.startActivity(intent);
             });

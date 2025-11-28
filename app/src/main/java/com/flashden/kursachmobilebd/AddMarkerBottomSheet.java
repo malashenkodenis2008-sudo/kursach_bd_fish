@@ -45,7 +45,7 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
     private TextInputLayout layoutMarkerName;
     private TextInputLayout layoutMarkerComment;
     private Button btnAddMarker;
-    private TextView tvTitle; // <-- НОВОЕ: Ссылка на заголовок
+    private TextView tvTitle;
 
     private CustomMarkerData existingMarkerData;
 
@@ -156,14 +156,14 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void populateFieldsForEdit() {
-        // ИЗМЕНЕНИЕ: Меняем заголовок и текст кнопки
+
         tvTitle.setText("Редактирование метки");
         btnAddMarker.setText("Сохранить");
 
         etMarkerName.setText(existingMarkerData.getTitle());
         etMarkerComment.setText(existingMarkerData.getSnippet());
 
-        // Находим и выбираем нужную иконку
+
         for (int i = 0; i < iconList.size(); i++) {
             if (iconList.get(i).getName().equals(existingMarkerData.getIconType())) {
                 adapter.setSelectedPosition(i);
@@ -171,10 +171,10 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
             }
         }
 
-        // Блокируем поля, если тип "Точки"
+
         if ("Точки".equals(existingMarkerData.getIconType())) {
             updateFieldsState(true);
-            etMarkerName.setText(""); // Очищаем, так как для точек название не редактируется
+            etMarkerName.setText("");
         }
     }
 
@@ -200,7 +200,7 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
                     Toast.makeText(getContext(), "Неверный формат координат", Toast.LENGTH_SHORT).show();
                     return;
                 }
-            } else if (existingMarkerData == null) { // Требуем координаты только при создании
+            } else if (existingMarkerData == null) {
                 Toast.makeText(getContext(), "Введите широту и долготу", Toast.LENGTH_SHORT).show();
                 return;
             }

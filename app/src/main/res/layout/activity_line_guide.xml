@@ -108,17 +108,14 @@
                     <TextView android:id="@+id/header_fluoro" style="@style/FishDetailHeader" android:text="Флюорокарбоновая леска" />
                     <TextView android:id="@+id/tv_section_fluoro" style="@style/FishDetailText" />
 
-                    <!-- === ПЛЕТЕНЫЙ ШНУР (С КАРТИНКОЙ) === -->
                     <TextView android:id="@+id/header_braid" style="@style/FishDetailHeader" android:text="Плетеный шнур" />
                     <ImageView android:id="@+id/iv_braid_image" style="@style/GuideImage" />
                     <TextView android:id="@+id/tv_section_braid" style="@style/FishDetailText" />
 
-                    <!-- === О ЦВЕТЕ ЛЕСКИ (С КАРТИНКОЙ) === -->
                     <TextView android:id="@+id/header_color" style="@style/FishDetailHeader" android:text="О цвете лески" />
                     <ImageView android:id="@+id/iv_color_image" style="@style/GuideImage" />
                     <TextView android:id="@+id/tv_section_color" style="@style/FishDetailText" />
 
-                    <!-- === ПРОЧНОСТЬ ЛЕСКИ (С КАРТИНКОЙ) === -->
                     <TextView android:id="@+id/header_strength" style="@style/FishDetailHeader" android:text="Прочность лески" />
                     <ImageView android:id="@+id/iv_strength_image" style="@style/GuideImage" />
                     <TextView android:id="@+id/tv_section_strength" style="@style/FishDetailText" />

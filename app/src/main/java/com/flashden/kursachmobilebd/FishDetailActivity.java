@@ -42,19 +42,19 @@ public class FishDetailActivity extends AppCompatActivity {
     private ImageView ivFishDetailImage;
     private String fishImageName;
 
-    // Настройки шрифта
+
     private int currentFontSize = 14;
 
-    // Настройки интервала
+
     private float currentLineSpacing = 1.2f;
 
-    // Переменные для управления контрастом
+
     private static final float MIN_CONTRAST = 0.20f;
     private static final float MAX_CONTRAST = 1.0f;
     private static final float CONTRAST_STEP = 0.05f;
     private float currentContrast = 1.0f;
 
-    // Handlers
+
     private Handler fontChangeHandler, spacingChangeHandler, contrastChangeHandler;
     private Runnable increaseFontRunnable, decreaseFontRunnable;
     private Runnable increaseSpacingRunnable, decreaseSpacingRunnable;
@@ -79,11 +79,6 @@ public class FishDetailActivity extends AppCompatActivity {
         }
 
         initViews();
-        // --- ИСПРАВЛЕНИЕ ЗДЕСЬ ---
-        // Было: setupToolbar(title);
-        // Стало: setupToolbar(fishName);
-        setupToolbar(fishName);
-        // --- КОНЕЦ ИСПРАВЛЕНИЯ ---
         applyInitialSettings();
 
         View root = findViewById(R.id.main_content_fish_detail);

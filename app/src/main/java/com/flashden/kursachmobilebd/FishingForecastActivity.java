@@ -55,7 +55,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class FishingForecastActivity extends AppCompatActivity {
 
-    private static final String API_KEY = "4ea12750e83341aeb38184051252810";
+    private static final String API_KEY = "0917d17824a14b14938155310252611";
     private static final String DEFAULT_CITY = "Минск";
     private static final String FB_COLLECTION = "prognoz_klev";
     private static final String USERS_COLLECTION = "Users";

@@ -52,7 +52,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String API_KEY = "4ea12750e83341aeb38184051252810";
+    private static final String API_KEY = "0917d17824a14b14938155310252611";
     private static final String DEFAULT_CITY = "Минск";
     private static final String COLLECTION_NAME = "aditional_information_for_user";
 
@@ -135,40 +135,35 @@ public class MainActivity extends AppCompatActivity {
             Log.e("MainActivity", "Не удалось изменить область свайпа", e);
         }
 
-        // НАЧАЛО ИСПРАВЛЕННОГО БЛОКА
 
-            NavigationView navigationView = findViewById(R.id.nav_view); // Убедитесь, что ID правильный
-            DrawerLayout drawerLayout = findViewById(R.id.drawer_layout); // Убедитесь, что ID правильный
+
+            NavigationView navigationView = findViewById(R.id.nav_view);
+            DrawerLayout drawerLayout = findViewById(R.id.drawer_layout);
             navigationView.setCheckedItem(R.id.nav_weather);
 
             navigationView.setNavigationItemSelectedListener(item -> {
                 int id = item.getItemId();
                 Menu menu = navigationView.getMenu();
 
-                // 1. Обработка нажатия на "Справочник"
+
                 if (id == R.id.nav_literature) {
                     boolean isSubmenuVisible = menu.findItem(R.id.nav_sub_fish).isVisible();
                     menu.setGroupVisible(R.id.group_submenu, !isSubmenuVisible);
                     return true;
                 }
 
-                // 2. Закрываем боковое меню
+
                 drawerLayout.closeDrawer(GravityCompat.START);
 
-                // 3. Если мы уже на этом экране, ничего не делаем.
+
                 if (id == R.id.nav_weather) {
                     return true;
                 }
 
-                // 4. Используем Handler для плавной анимации
+
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
 
-                    // ===================== ИСПРАВЛЕНИЕ ЗДЕСЬ =====================
-                    // Теперь только "Лески" считаются разделом в разработке
 
-                    // ===================== КОНЕЦ ИСПРАВЛЕНИЯ =====================
-
-                    // 6. Основная логика навигации
                     Intent intent = null;
                     if (id == R.id.nav_profile) {
                         intent = new Intent(this, ProfileActivity.class);
@@ -188,7 +183,7 @@ public class MainActivity extends AppCompatActivity {
                     } else if (id == R.id.nav_sub_rods) {
                         intent = new Intent(this, RodGuideActivity.class);
                     }
-                    // Теперь этот блок будет выполняться
+
                     else if (id == R.id.nav_sub_reels) {
                         intent = new Intent(this, ReelGuideActivity.class);
                     }
@@ -196,7 +191,6 @@ public class MainActivity extends AppCompatActivity {
                         intent = new Intent(this, LineGuideActivity.class);
                     }
 
-                    // 7. Запускаем новый экран и ОБЯЗАТЕЛЬНО закрываем старый
                     if (intent != null) {
                         startActivity(intent);
                         finish();
@@ -208,7 +202,6 @@ public class MainActivity extends AppCompatActivity {
             });
 
 
-// КОНЕЦ ИСПРАВЛЕННОГО БЛОКА
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

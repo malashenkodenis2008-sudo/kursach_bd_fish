@@ -6,13 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class FirestoreUploader {
-    // ... ваш существующий код для загрузки рыб ...
 
-    // НОВЫЙ МЕТОД ДЛЯ ЗАГРУЗКИ ИНФОРМАЦИИ ОБ УДИЛИЩАХ
-    // ... ваш существующий код для загрузки рыб и удилищ ...
-
-    // НОВЫЙ МЕТОД ДЛЯ ЗАГРУЗКИ ИНФОРМАЦИИ О КАТУШКАХ
-    // Внутри класса FirestoreUploader
 
     public static void uploadLineGuideArticle() {
         FirebaseFirestore db = FirebaseFirestore.getInstance();

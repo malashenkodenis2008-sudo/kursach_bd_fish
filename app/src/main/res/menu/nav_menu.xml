@@ -34,7 +34,7 @@
             android:title="Литература" />
     </group>
 
-    <!-- Группа для подменю, изначально скрыта -->
+
     <group
         android:id="@+id/group_submenu"
         android:checkableBehavior="single"

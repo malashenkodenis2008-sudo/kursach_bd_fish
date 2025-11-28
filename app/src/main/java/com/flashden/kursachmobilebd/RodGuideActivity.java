@@ -301,7 +301,6 @@ public class RodGuideActivity extends AppCompatActivity {
         }
     }
 
-    // --- НАЧАЛО БЛОКА НАСТРОЕК ---
     private void showCustomPopupWindow(View anchor) {
         LayoutInflater inflater = (LayoutInflater) getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         View popupView = inflater.inflate(R.layout.popup_settings_layout, null);
@@ -399,7 +398,6 @@ public class RodGuideActivity extends AppCompatActivity {
             if (tv != null) tv.setTextColor(color);
         }
     }
-    // --- КОНЕЦ БЛОКА НАСТРОЕК ---
 
     @Override
     protected void onPause() {

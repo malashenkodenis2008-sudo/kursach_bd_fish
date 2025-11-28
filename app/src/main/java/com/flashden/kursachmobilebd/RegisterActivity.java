@@ -116,10 +116,8 @@ public class RegisterActivity extends AppCompatActivity {
                                 additionalInfoData.put("email", email);
                                 additionalInfoDocRef.set(additionalInfoData);
 
-                                // ===== НОВЫЙ КОД ЗДЕСЬ =====
-                                // Создаем 4 категории справочника для нового пользователя
                                 createFishermanGuideForUser(uid);
-                                // ===== КОНЕЦ НОВОГО КОДА =====
+
 
                                 user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
                                     if (verificationTask.isSuccessful()) {
@@ -140,7 +138,6 @@ public class RegisterActivity extends AppCompatActivity {
                 });
     }
 
-    // НОВЫЙ МЕТОД ДЛЯ СОЗДАНИЯ СПРАВОЧНИКА
     private void createFishermanGuideForUser(String uid) {
         String[] categories = {"Рыбы", "Катушки", "Удилища", "Лески"};
 

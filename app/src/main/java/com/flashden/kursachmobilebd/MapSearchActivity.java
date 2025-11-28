@@ -49,7 +49,6 @@ public class MapSearchActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
-        // Включаем светлый вид системных иконок (часы, батарея)
         View decorView = getWindow().getDecorView();
         decorView.setSystemUiVisibility(decorView.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
@@ -59,9 +58,9 @@ public class MapSearchActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.toolbar_search);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // Инициализация Places API
+
         if (!Places.isInitialized()) {
-            // Используйте ваш API ключ из манифеста или напрямую
+
             String apiKey = "AIzaSyAOMAJ1qqKN2lj6CdAWeIV16-v7OppHA5s";
             Places.initialize(getApplicationContext(), apiKey);
         }
@@ -98,8 +97,8 @@ public class MapSearchActivity extends AppCompatActivity {
     private void getAutocompletePredictions(String query) {
         FindAutocompletePredictionsRequest request = FindAutocompletePredictionsRequest.builder()
                 .setSessionToken(sessionToken)
-                .setCountry("BY") // Ограничиваем поиск Беларусью, можно убрать или поменять
-                .setTypeFilter(TypeFilter.CITIES) // Искать города
+                .setCountry("BY")
+                .setTypeFilter(TypeFilter.CITIES)
                 .setQuery(query)
                 .build();
 
@@ -129,7 +128,7 @@ public class MapSearchActivity extends AppCompatActivity {
         });
     }
 
-    // --- Адаптер для RecyclerView ---
+
     static class PlacesAutoCompleteAdapter extends RecyclerView.Adapter<PlacesAutoCompleteAdapter.PredictionViewHolder> {
         private List<AutocompletePrediction> predictions = Collections.emptyList();
         private final OnPlaceClickListener listener;

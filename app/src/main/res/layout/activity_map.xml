@@ -53,7 +53,7 @@
                     android:textColor="@color/light_text_secondary"
                     android:textSize="18sp" />
 
-                <!-- НОВАЯ КНОПКА СПИСКА МЕТОК -->
+
                 <ImageButton
                     android:id="@+id/btn_marker_list"
                     android:layout_width="48dp"

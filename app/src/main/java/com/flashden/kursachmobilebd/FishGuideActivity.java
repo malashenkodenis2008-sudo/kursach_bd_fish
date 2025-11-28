@@ -70,7 +70,6 @@ public class FishGuideActivity extends AppCompatActivity {
         drawerLayout = findViewById(R.id.drawer_layout_fish_guide);
         findViewById(R.id.btn_menu_fish_guide).setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
 
-        // ОБРАБОТЧИК КЛИКА ДЛЯ КНОПКИ НАСТРОЕК УДАЛЕН
 
         setupRecyclerView();
         setupNavigationDrawer();
@@ -186,7 +185,7 @@ public class FishGuideActivity extends AppCompatActivity {
             } else if (!TextUtils.isEmpty(userDataManager.username)) {
                 tvUsername.setText(userDataManager.username);
             } else {
-                // ... (код загрузки имени, если его нет)
+
             }
         } else {
             tvUsername.setText("Гость");

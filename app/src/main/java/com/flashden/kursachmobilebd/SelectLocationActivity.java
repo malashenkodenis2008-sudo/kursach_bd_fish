@@ -129,7 +129,6 @@ public class SelectLocationActivity extends AppCompatActivity implements Fishing
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         LayoutInflater inflater = this.getLayoutInflater();
 
-        // <<< ВОТ ГЛАВНОЕ ИЗМЕНЕНИЕ: Используем новый макет dialog_add_city_fishing
         View dialogView = inflater.inflate(R.layout.dialog_add_city_fishing, null);
         builder.setView(dialogView);
 
