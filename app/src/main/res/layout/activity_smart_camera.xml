@@ -91,7 +91,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Photos"
+                android:text="Фото"
                 android:textColor="@android:color/white" />
         </LinearLayout>
 
@@ -142,18 +142,26 @@
             android:layout_marginBottom="32dp"
             android:layout_marginStart="32dp"
             android:layout_marginEnd="32dp"/>
+
+        <!-- ВОТ ЗДЕСЬ ИЗМЕНЕНИЯ ДЛЯ ТЕКСТА -->
         <TextView
             android:id="@+id/result_text_view"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:textColor="@android:color/white"
             android:textSize="28sp"
             android:textStyle="bold"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginBottom="24dp"
             app:layout_constraintBottom_toTopOf="@id/add_to_collection_button"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:layout_marginBottom="24dp"
-            tools:text="Щука"/>
+            tools:text="Щука (очень длинное название вида)"/>
+
         <Button
             android:id="@+id/add_to_collection_button"
             android:layout_width="wrap_content"
@@ -166,6 +174,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:layout_marginBottom="120dp"/>
+
         <ImageButton
             android:id="@+id/close_result_button"
             android:layout_width="48dp"

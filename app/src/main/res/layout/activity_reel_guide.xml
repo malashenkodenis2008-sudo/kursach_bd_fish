@@ -7,6 +7,7 @@
     android:layout_height="match_parent"
     tools:context=".ReelGuideActivity">
 
+    <!-- Корневой контейнер с темным фоном -->
     <LinearLayout
         android:id="@+id/main_content_reel_guide"
         android:layout_width="match_parent"
@@ -19,6 +20,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#1F293D">
+
             <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbar_reel_guide"
                 android:layout_width="match_parent"
@@ -83,7 +85,9 @@
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/nested_scroll_view_reel"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:background="#0F172A">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -151,11 +155,7 @@
         android:background="#212121"
         android:theme="@style/CustomNavigationView"
         app:headerLayout="@layout/nav_header"
-
-
         app:itemBackground="@drawable/nav_item_selected_background"
-
-
         app:itemHorizontalPadding="16dp"
         app:itemIconTint="#B0FFFFFF"
         app:itemTextColor="@android:color/white"

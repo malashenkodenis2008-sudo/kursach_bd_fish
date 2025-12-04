@@ -34,7 +34,7 @@
             android:title="Литература" />
     </group>
 
-
+    <!-- Группа для подменю, изначально скрыта -->
     <group
         android:id="@+id/group_submenu"
         android:checkableBehavior="single"
@@ -65,11 +65,9 @@
             android:id="@+id/nav_maps"
             android:icon="@drawable/ic_menu_maps"
             android:title="Карты" />
-        <item
-            android:id="@+id/nav_help"
-            android:icon="@drawable/ic_menu_help"
-            android:title="Возможности"
-            android:checkable="false" />
+
+        <!-- Кнопка "Возможности" удалена отсюда -->
+
     </group>
 
 </menu>

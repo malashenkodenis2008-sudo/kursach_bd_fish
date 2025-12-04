@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ll_no_internet_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#2E3341"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="32dp"
+    android:elevation="100dp"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ImageView
+        android:layout_width="100dp"
+        android:layout_height="100dp"
+        android:src="@drawable/ic_cloudy"
+        android:layout_marginBottom="24dp"
+        app:tint="#EF5350"
+        xmlns:app="http://schemas.android.com/apk/res-auto"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Нет подключения к Интернету"
+        android:textColor="@android:color/white"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginBottom="16dp"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Пожалуйста, проверьте подключение к Wi-Fi или мобильной сети. Приложение обновится автоматически при появлении связи."
+        android:textColor="#B0FFFFFF"
+        android:textSize="16sp"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"/>
+
+    <!-- Анимация загрузки (по желанию) -->
+    <ProgressBar
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:indeterminateTint="@android:color/white"/>
+
+</LinearLayout>

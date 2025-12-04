@@ -9,7 +9,6 @@
     android:fitsSystemWindows="true"
     tools:context=".ProfileActivity">
 
-
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
@@ -40,26 +39,32 @@
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_menu_profile" />
 
+                <!-- Затемнение снизу, чтобы текст читался -->
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="#33000000" />
+                    android:background="@drawable/bottom_gradient_scrim" />
 
+                <!-- Контейнер для Имени в заголовке -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
-                    android:background="@drawable/bottom_gradient_scrim"
                     android:orientation="vertical"
-                    android:padding="24dp">
+                    android:paddingHorizontal="24dp"
+                    android:paddingBottom="32dp"> <!-- УВЕЛИЧИЛ ОТСТУП СНИЗУ -->
 
                     <TextView
                         android:id="@+id/tvProfileName"
                         android:layout_width="wrap_content"
-                        android:layout_height="54dp"
+                        android:layout_height="wrap_content"
                         android:textColor="@android:color/white"
-                        android:textSize="28sp"
+                        android:textSize="32sp"
                         android:textStyle="bold"
+                        android:shadowColor="#80000000"
+                        android:shadowDx="1"
+                        android:shadowDy="1"
+                        android:shadowRadius="2"
                         tools:text="Denis" />
 
                 </LinearLayout>
@@ -95,6 +100,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
+            <!-- EMAIL -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -103,13 +109,16 @@
                 android:textColor="#8AFFFFFF"/>
             <TextView
                 android:id="@+id/tvProfileEmail"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@android:color/white"
-                android:textSize="16sp"
+                android:textSize="18sp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
                 tools:text="email@example.com"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="8dp"/>
 
+            <!-- USERNAME -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -126,8 +135,9 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 tools:text="Deniska"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="8dp"/>
 
+            <!-- ИМЯ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -145,8 +155,9 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:textColorHint="#80FFFFFF"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="8dp"/>
 
+            <!-- ФАМИЛИЯ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -164,8 +175,9 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:textColorHint="#80FFFFFF"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="8dp"/>
 
+            <!-- ВОЗРАСТ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -184,8 +196,9 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:textColorHint="#80FFFFFF"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="8dp"/>
 
+            <!-- ПОЛ -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -203,7 +216,7 @@
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:textColorHint="#80FFFFFF"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="16dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#30FFFFFF" android:layout_marginTop="8dp"/>
 
         </LinearLayout>
 

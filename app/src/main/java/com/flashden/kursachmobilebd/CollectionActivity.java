@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Menu;
@@ -13,12 +14,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -58,36 +61,34 @@ public class CollectionActivity extends AppCompatActivity {
         setContentView(R.layout.activity_collection);
 
         View mainContent = findViewById(R.id.main_content_container);
-        ViewCompat.setOnApplyWindowInsetsListener(mainContent, (v, insets) -> {
-            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+        if (mainContent != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(mainContent, (v, insets) -> {
+                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                v.setPadding(0, topInset, 0, v.getPaddingBottom());
 
-            v.setPadding(0, topInset, 0, v.getPaddingBottom());
+                NavigationView navigationView = findViewById(R.id.nav_view_collection);
+                if (navigationView != null) navigationView.setPadding(0, 0, 0, bottomInset);
 
-            NavigationView navigationView = findViewById(R.id.nav_view_collection);
-            navigationView.setPadding(0, 0, 0, bottomInset);
-
-            return insets;
-        });
+                return insets;
+            });
+        }
 
         drawerLayout = findViewById(R.id.drawer_layout_collection);
         View btnAddCatch = findViewById(R.id.btn_add_collection);
 
         rvCatches = findViewById(R.id.rvCatches);
         emptyStateLayout = findViewById(R.id.empty_state_layout);
-        setupRecyclerView();
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
         userDataManager = UserDataManager.getInstance();
 
-        findViewById(R.id.btn_menu_collection).setOnClickListener(v -> {
-            drawerLayout.openDrawer(GravityCompat.START);
-        });
+        setupRecyclerView();
+        setupSwipeToDelete();
 
-        btnAddCatch.setOnClickListener(v -> {
-            startActivity(new Intent(this, AddCatchActivity.class));
-        });
+        findViewById(R.id.btn_menu_collection).setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
+        btnAddCatch.setOnClickListener(v -> startActivity(new Intent(this, AddCatchActivity.class)));
 
         setupNavigationDrawer();
     }
@@ -103,40 +104,72 @@ public class CollectionActivity extends AppCompatActivity {
         });
     }
 
+    private void setupSwipeToDelete() {
+        ItemTouchHelper.SimpleCallback simpleCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.RIGHT) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int position = viewHolder.getAdapterPosition();
+                Object item = catchAdapter.getItemAt(position);
+                if (item instanceof CatchRecord) {
+                    deleteCatchFromFirebase((CatchRecord) item, position);
+                } else {
+                    catchAdapter.notifyItemChanged(position);
+                }
+            }
+
+            @Override
+            public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                if (viewHolder.getItemViewType() == CatchAdapter.VIEW_TYPE_HEADER) return 0;
+                return super.getSwipeDirs(recyclerView, viewHolder);
+            }
+        };
+        new ItemTouchHelper(simpleCallback).attachToRecyclerView(rvCatches);
+    }
+
+    private void deleteCatchFromFirebase(CatchRecord record, int position) {
+        if (record.getDocumentId() == null) {
+            catchAdapter.notifyItemChanged(position);
+            return;
+        }
+        db.collection("collection_of_caught_fish").document(record.getDocumentId()).delete()
+                .addOnSuccessListener(aVoid -> {
+                    catchAdapter.removeItem(position);
+                    updateUI(catchAdapter.isEmpty());
+                    Toast.makeText(this, "Улов удален", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> catchAdapter.notifyItemChanged(position));
+    }
+
     private void loadCatches() {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) {
-            Log.d(TAG, "Пользователь не авторизован. Показываем пустой экран.");
             updateUI(true);
             return;
         }
-        String userId = currentUser.getUid();
-        Log.d(TAG, "Загрузка улова для пользователя с ID: " + userId);
-
         db.collection("collection_of_caught_fish")
-                .whereEqualTo("Document_ID", userId)
+                .whereEqualTo("Document_ID", currentUser.getUid())
                 .orderBy("Date_of_capture", Query.Direction.DESCENDING)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    Log.d(TAG, "Запрос успешен. Найдено документов: " + queryDocumentSnapshots.size());
-
                     catchList.clear();
                     for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
                         try {
                             CatchRecord record = document.toObject(CatchRecord.class);
+                            record.setDocumentId(document.getId());
                             catchList.add(record);
-                            Log.d(TAG, "Добавлен улов: " + record.getSpecies() + " от " + record.getDateOfCapture());
                         } catch (Exception e) {
-                            Log.e(TAG, "Ошибка преобразования документа в объект: " + document.getId(), e);
+                            Log.e(TAG, "Ошибка: " + e.getMessage());
                         }
                     }
                     catchAdapter.updateCatches(catchList);
                     updateUI(catchList.isEmpty());
                 })
-                .addOnFailureListener(e -> {
-                    Log.e(TAG, "Ошибка загрузки улова из Firestore", e);
-                    updateUI(true);
-                });
+                .addOnFailureListener(e -> updateUI(true));
     }
 
     private void updateUI(boolean isEmpty) {
@@ -154,52 +187,53 @@ public class CollectionActivity extends AppCompatActivity {
         super.onResume();
         updateNavHeader();
         loadCatches();
+        MainActivity.attachVideoTo(this);
     }
 
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_collection);
-        navigationView.setCheckedItem(R.id.nav_collection);
+        if (navigationView == null) return;
 
+        navigationView.setCheckedItem(R.id.nav_collection);
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
             Menu menu = navigationView.getMenu();
 
             if (id == R.id.nav_literature) {
-                boolean isVisible = menu.findItem(R.id.nav_sub_rods).isVisible();
+                boolean isVisible = menu.findItem(R.id.nav_sub_fish).isVisible();
                 menu.setGroupVisible(R.id.group_submenu, !isVisible);
                 return true;
             }
 
-            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
-                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-                item.setChecked(true);
-                return true;
-            }
-
             drawerLayout.closeDrawer(GravityCompat.START);
-            menu.setGroupVisible(R.id.group_submenu, false);
+            if (id == R.id.nav_collection) return true;
 
-            new Handler().postDelayed(() -> {
-                if (id == R.id.nav_profile) {
-                    startActivity(new Intent(this, ProfileActivity.class));
-                } else if (id == R.id.nav_weather) {
-                    startActivity(new Intent(this, MainActivity.class));
-                    finish();
-                } else if (id == R.id.nav_fishing) {
-                    startActivity(new Intent(this, FishingForecastActivity.class));
-                } else if (id == R.id.nav_camera) {
-                    startActivity(new Intent(this, SmartCameraActivity.class));
-                } else if (id == R.id.nav_maps) {
-                    startActivity(new Intent(this, MapActivity.class));
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                Intent intent = null;
+                if (id == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
+                else if (id == R.id.nav_weather) intent = new Intent(this, MainActivity.class);
+                else if (id == R.id.nav_fishing) intent = new Intent(this, FishingForecastActivity.class);
+                else if (id == R.id.nav_camera) intent = new Intent(this, SmartCameraActivity.class);
+                else if (id == R.id.nav_maps) intent = new Intent(this, MapActivity.class);
+                else if (id == R.id.nav_sub_fish) intent = new Intent(this, FishGuideActivity.class);
+                else if (id == R.id.nav_sub_rods) intent = new Intent(this, RodGuideActivity.class);
+                else if (id == R.id.nav_sub_reels) intent = new Intent(this, ReelGuideActivity.class);
+                else if (id == R.id.nav_sub_lines) intent = new Intent(this, LineGuideActivity.class);
+
+                if (intent != null) {
+                    intent.setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(intent);
                 }
             }, 250);
-
             return true;
         });
     }
 
+    // --- ВОТ ИСПРАВЛЕННЫЙ МЕТОД ДЛЯ ШАПКИ ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_collection);
+        if (navigationView == null) return;
+
         View headerView = navigationView.getHeaderView(0);
         TextView tvUsername = headerView.findViewById(R.id.tvUsername);
         TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
@@ -207,55 +241,25 @@ public class CollectionActivity extends AppCompatActivity {
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            tvUserEmail.setText(user.getEmail());
+            // Берем из кэша
+            String email = userDataManager.getEmail();
+            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            tvUserEmail.setText(email);
 
-            db.collection("aditional_information_for_user").document(user.getUid()).get()
-                    .addOnSuccessListener(documentSnapshot -> {
-                        if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
-                            String imageUrl = documentSnapshot.getString("profileImageUrl");
-                            if (imageUrl != null && !imageUrl.isEmpty()) {
-                                Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-                            } else {
-                                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-                            }
-                        } else {
-                            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-                        }
-                    });
+            String name = userDataManager.getFirstName();
+            if (TextUtils.isEmpty(name)) name = userDataManager.getUsername();
+            if (TextUtils.isEmpty(name)) name = "Пользователь";
+            tvUsername.setText(name);
+
+            String photo = userDataManager.getProfileImageUrl();
+            if (!TextUtils.isEmpty(photo)) {
+                Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+            }
 
             ivProfilePic.setOnClickListener(v -> {
-                startActivity(new Intent(CollectionActivity.this, ProfileActivity.class));
+                startActivity(new Intent(this, ProfileActivity.class));
                 drawerLayout.closeDrawer(GravityCompat.START);
             });
-
-            if (!TextUtils.isEmpty(userDataManager.firstName)) {
-                tvUsername.setText(userDataManager.firstName);
-            } else if (!TextUtils.isEmpty(userDataManager.username)) {
-                tvUsername.setText(userDataManager.username);
-            } else {
-                tvUsername.setText("Загрузка...");
-                db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
-                    if (userDoc.exists()) {
-                        userDataManager.username = userDoc.getString("username");
-                    }
-                    db.collection("aditional_information_for_user").document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
-                        if (additionalInfoDoc.exists()) {
-                            userDataManager.firstName = additionalInfoDoc.getString("firstName");
-                        }
-                        if (!TextUtils.isEmpty(userDataManager.firstName)) {
-                            tvUsername.setText(userDataManager.firstName);
-                        } else if (!TextUtils.isEmpty(userDataManager.username)) {
-                            tvUsername.setText(userDataManager.username);
-                        } else {
-                            tvUsername.setText("Имя не указано");
-                        }
-                    });
-                });
-            }
-        } else {
-            tvUsername.setText("Гость");
-            tvUserEmail.setText("Войдите в аккаунт");
-            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
         }
     }
 }

@@ -7,13 +7,15 @@
     android:layout_height="match_parent"
     tools:context=".FishGuideActivity">
 
+    <!-- Корневой контейнер с темным фоном -->
     <LinearLayout
         android:id="@+id/main_content_fish_guide"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:background="#0F172A">
+        android:background="#0F172A"
+        android:orientation="vertical">
 
+        <!-- Шапка с цветом #1F293D -->
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/appBarLayout"
             android:layout_width="match_parent"
@@ -24,7 +26,8 @@
             <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbar_fish_guide"
                 android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize">
+                android:layout_height="?attr/actionBarSize"
+                app:contentInsetStart="0dp">
 
                 <ImageButton
                     android:id="@+id/btn_menu_fish_guide"
@@ -34,6 +37,7 @@
                     app:tint="@android:color/white"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:layout_gravity="start"
+                    android:padding="12dp"
                     android:contentDescription="Меню" />
 
                 <TextView
@@ -78,14 +82,10 @@
         android:background="#212121"
         android:theme="@style/CustomNavigationView"
         app:headerLayout="@layout/nav_header"
-
-
-    app:itemBackground="@drawable/nav_item_selected_background"
-
-
-    app:itemHorizontalPadding="16dp"
-    app:itemIconTint="#B0FFFFFF"
-    app:itemTextColor="@android:color/white"
-    app:menu="@menu/nav_menu" />
+        app:itemBackground="@drawable/nav_item_selected_background"
+        app:itemHorizontalPadding="16dp"
+        app:itemIconTint="#B0FFFFFF"
+        app:itemTextColor="@android:color/white"
+        app:menu="@menu/nav_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

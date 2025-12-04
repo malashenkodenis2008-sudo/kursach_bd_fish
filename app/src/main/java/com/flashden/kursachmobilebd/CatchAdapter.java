@@ -21,8 +21,8 @@ import java.util.Map;
 
 public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-    private static final int VIEW_TYPE_HEADER = 0;
-    private static final int VIEW_TYPE_CATCH = 1;
+    public static final int VIEW_TYPE_HEADER = 0; // Public для доступа из Activity
+    public static final int VIEW_TYPE_CATCH = 1;
 
     private final Context context;
     private final List<Object> displayList = new ArrayList<>();
@@ -53,6 +53,9 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
         for (CatchRecord record : catches) {
             String monthYear = sdf.format(record.getDateOfCapture());
+            // Делаем первую букву заглавной
+            monthYear = monthYear.substring(0, 1).toUpperCase() + monthYear.substring(1);
+
             if (!groupedMap.containsKey(monthYear)) {
                 groupedMap.put(monthYear, new ArrayList<>());
             }
@@ -65,6 +68,27 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
 
         notifyDataSetChanged();
+    }
+
+    // Метод для получения объекта по позиции (для свайпа)
+    public Object getItemAt(int position) {
+        if (position >= 0 && position < displayList.size()) {
+            return displayList.get(position);
+        }
+        return null;
+    }
+
+    // Метод для удаления элемента из списка (визуально)
+    public void removeItem(int position) {
+        if (position >= 0 && position < displayList.size()) {
+            displayList.remove(position);
+            notifyItemRemoved(position);
+        }
+    }
+
+    // Проверка, пуст ли список (для отображения Empty State)
+    public boolean isEmpty() {
+        return displayList.isEmpty();
     }
 
     @Override
@@ -139,7 +163,10 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             itemView.setOnClickListener(v -> {
                 int position = getAdapterPosition();
                 if (listener != null && position != RecyclerView.NO_POSITION) {
-                    listener.onItemClick((CatchRecord) displayList.get(position));
+                    Object item = displayList.get(position);
+                    if (item instanceof CatchRecord) {
+                        listener.onItemClick((CatchRecord) item);
+                    }
                 }
             });
         }

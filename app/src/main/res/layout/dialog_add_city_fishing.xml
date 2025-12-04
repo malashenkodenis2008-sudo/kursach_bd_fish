@@ -33,36 +33,24 @@
         android:layout_marginTop="20dp"
         android:gravity="center_vertical">
 
+        <!-- Оставили только эту кнопку -->
         <TextView
             android:id="@+id/btn_find_gps"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:drawablePadding="8dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
             android:text="НАЙТИ ПО GPS"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
-            android:gravity="center_vertical"
             app:drawableStartCompat="@drawable/ic_location"
-            android:drawablePadding="8dp"
-            app:drawableTint="#FFFFFF"/>
-
-        <TextView
-            android:id="@+id/btn_find_map"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:text="НАЙТИ НА КАРТЕ"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:gravity="center_vertical"
-            app:drawableStartCompat="@drawable/ic_menu_maps"
-            android:drawablePadding="8dp"
-            app:drawableTint="#FFFFFF"/>
+            app:drawableTint="#FFFFFF" />
 
     </LinearLayout>
-
-
 
     <LinearLayout
         android:layout_width="match_parent"

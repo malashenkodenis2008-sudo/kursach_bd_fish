@@ -17,6 +17,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -34,12 +35,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
+
 import com.bumptech.glide.Glide;
 import com.google.android.material.navigation.NavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,6 +49,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -55,11 +58,8 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class FishingForecastActivity extends AppCompatActivity {
 
-    private static final String API_KEY = "0917d17824a14b14938155310252611";
+    private static final String API_KEY = "0917d17824a14b14938155310252611"; // Новый ключ
     private static final String DEFAULT_CITY = "Минск";
-    private static final String FB_COLLECTION = "prognoz_klev";
-    private static final String USERS_COLLECTION = "Users";
-    private static final String ADDITIONAL_INFO_COLLECTION = "aditional_information_for_user";
 
     private DrawerLayout drawerLayout;
     private TextView tvToolbarCity, tvToolbarRegion;
@@ -89,12 +89,10 @@ public class FishingForecastActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        setContentView(R.layout.activity_fishing_forecast);
-
-        rotateAnimation = AnimationUtils.loadAnimation(this, R.anim.rotate_animation);
-
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
+        setContentView(R.layout.activity_fishing_forecast);
 
         View root = findViewById(R.id.fishing_root_container);
         if (root != null) {
@@ -105,7 +103,11 @@ public class FishingForecastActivity extends AppCompatActivity {
             });
         }
 
-        initFirebase();
+        mAuth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
+        userDataManager = UserDataManager.getInstance();
+        rotateAnimation = AnimationUtils.loadAnimation(this, R.anim.rotate_animation);
+
         initViews();
         initApi();
         setupNavigationDrawer();
@@ -117,12 +119,6 @@ public class FishingForecastActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updateNavHeader();
-    }
-
-    private void initFirebase() {
-        mAuth = FirebaseAuth.getInstance();
-        db = FirebaseFirestore.getInstance();
-        userDataManager = UserDataManager.getInstance();
     }
 
     private void initViews() {
@@ -156,6 +152,8 @@ public class FishingForecastActivity extends AppCompatActivity {
 
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_fishing);
+        if (navigationView == null) return;
+
         navigationView.setCheckedItem(R.id.nav_fishing);
 
         navigationView.setNavigationItemSelectedListener(item -> {
@@ -163,32 +161,30 @@ public class FishingForecastActivity extends AppCompatActivity {
             Menu menu = navigationView.getMenu();
 
             if (id == R.id.nav_literature) {
-                boolean isVisible = menu.findItem(R.id.nav_sub_rods).isVisible();
+                boolean isVisible = menu.findItem(R.id.nav_sub_fish).isVisible();
                 menu.setGroupVisible(R.id.group_submenu, !isVisible);
                 return true;
             }
 
-            if (id == R.id.nav_sub_fish || id == R.id.nav_sub_rods || id == R.id.nav_sub_reels || id == R.id.nav_sub_lines) {
-                Toast.makeText(this, "Раздел в разработке", Toast.LENGTH_SHORT).show();
-                item.setChecked(true);
-                return true;
-            }
-
             drawerLayout.closeDrawer(GravityCompat.START);
-            menu.setGroupVisible(R.id.group_submenu, false);
 
-            new Handler().postDelayed(() -> {
-                if (id == R.id.nav_profile) {
-                    startActivity(new Intent(this, ProfileActivity.class));
-                } else if (id == R.id.nav_weather) {
-                    startActivity(new Intent(this, MainActivity.class));
-                    finish();
-                } else if (id == R.id.nav_camera) {
-                    startActivity(new Intent(this, SmartCameraActivity.class));
-                } else if (id == R.id.nav_collection) {
-                    startActivity(new Intent(this, CollectionActivity.class));
-                } else if (id == R.id.nav_maps) {
-                    startActivity(new Intent(this, MapActivity.class));
+            if (id == R.id.nav_fishing) return true;
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                Intent intent = null;
+                if (id == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
+                else if (id == R.id.nav_weather) intent = new Intent(this, MainActivity.class);
+                else if (id == R.id.nav_camera) intent = new Intent(this, SmartCameraActivity.class);
+                else if (id == R.id.nav_collection) intent = new Intent(this, CollectionActivity.class);
+                else if (id == R.id.nav_maps) intent = new Intent(this, MapActivity.class);
+                else if (id == R.id.nav_sub_fish) intent = new Intent(this, FishGuideActivity.class);
+                else if (id == R.id.nav_sub_rods) intent = new Intent(this, RodGuideActivity.class);
+                else if (id == R.id.nav_sub_reels) intent = new Intent(this, ReelGuideActivity.class);
+                else if (id == R.id.nav_sub_lines) intent = new Intent(this, LineGuideActivity.class);
+
+                if (intent != null) {
+                    intent.setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(intent);
                 }
             }, 250);
 
@@ -196,14 +192,45 @@ public class FishingForecastActivity extends AppCompatActivity {
         });
     }
 
+    private void updateNavHeader() {
+        NavigationView navigationView = findViewById(R.id.nav_view_fishing);
+        if (navigationView == null) return;
+
+        View headerView = navigationView.getHeaderView(0);
+        TextView tvUsername = headerView.findViewById(R.id.tvUsername);
+        TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
+        ImageView ivProfilePic = headerView.findViewById(R.id.ivProfilePic);
+
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            String email = userDataManager.getEmail();
+            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            tvUserEmail.setText(email);
+
+            String cachedName = userDataManager.getFirstName();
+            if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
+            else tvUsername.setText(userDataManager.getUsername());
+
+            String cachedPhoto = userDataManager.getProfileImageUrl();
+            if (!TextUtils.isEmpty(cachedPhoto)) {
+                Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+            } else {
+                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
+            }
+
+            ivProfilePic.setOnClickListener(v -> {
+                startActivity(new Intent(this, ProfileActivity.class));
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
+        }
+    }
+
     private void setupFishSelectionDrawer() {
         NavigationView fishNavView = findViewById(R.id.nav_view_fish_list);
         RecyclerView rvFishList = fishNavView.findViewById(R.id.rvFishList);
         rvFishList.setLayoutManager(new LinearLayoutManager(this));
-
         FishAdapter fishAdapter = new FishAdapter(FishingBiteCalculator.getAllFish(), fish -> {
             currentFish = fish.getName();
-
             drawerLayout.closeDrawer(GravityCompat.END);
             if (lastWeatherResponse != null) {
                 updateUI(lastWeatherResponse);
@@ -212,69 +239,8 @@ public class FishingForecastActivity extends AppCompatActivity {
         rvFishList.setAdapter(fishAdapter);
     }
 
-    private void updateNavHeader() {
-        NavigationView navigationView = findViewById(R.id.nav_view_fishing);
-        View headerView = navigationView.getHeaderView(0);
-        TextView tvUsername = headerView.findViewById(R.id.tvUsername);
-        TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
-        ImageView ivProfilePic = headerView.findViewById(R.id.ivProfilePic);
-
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user != null) {
-            tvUserEmail.setText(user.getEmail());
-
-            db.collection(ADDITIONAL_INFO_COLLECTION).document(user.getUid()).get()
-                    .addOnSuccessListener(documentSnapshot -> {
-                        if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
-                            String imageUrl = documentSnapshot.getString("profileImageUrl");
-                            if (imageUrl != null && !imageUrl.isEmpty()) {
-                                Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-                            } else {
-                                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-                            }
-                        } else {
-                            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-                        }
-                    });
-
-            ivProfilePic.setOnClickListener(v -> {
-                startActivity(new Intent(FishingForecastActivity.this, ProfileActivity.class));
-                drawerLayout.closeDrawer(GravityCompat.START);
-            });
-            if (!TextUtils.isEmpty(userDataManager.firstName)) {
-                tvUsername.setText(userDataManager.firstName);
-            } else if (!TextUtils.isEmpty(userDataManager.username)) {
-                tvUsername.setText(userDataManager.username);
-            } else {
-                tvUsername.setText("Загрузка...");
-                db.collection(USERS_COLLECTION).document(user.getUid()).get().addOnSuccessListener(userDoc -> {
-                    if (userDoc.exists()) {
-                        userDataManager.username = userDoc.getString("username");
-                    }
-                    db.collection(ADDITIONAL_INFO_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
-                        if (additionalInfoDoc.exists()) {
-                            userDataManager.firstName = additionalInfoDoc.getString("firstName");
-                        }
-                        if (!TextUtils.isEmpty(userDataManager.firstName)) {
-                            tvUsername.setText(userDataManager.firstName);
-                        } else if (!TextUtils.isEmpty(userDataManager.username)) {
-                            tvUsername.setText(userDataManager.username);
-                        } else {
-                            tvUsername.setText("Имя не указано");
-                        }
-                    });
-                });
-            }
-        } else {
-            tvUsername.setText("Гость");
-            tvUserEmail.setText("Войдите в аккаунт");
-            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-        }
-    }
-
     private void fetchWeather(String city) {
         if (city == null || city.isEmpty()) {
-            Toast.makeText(this, "Город не указан", Toast.LENGTH_SHORT).show();
             if (btnRefresh != null) btnRefresh.clearAnimation();
             return;
         }
@@ -282,44 +248,37 @@ public class FishingForecastActivity extends AppCompatActivity {
         weatherService.getForecast(API_KEY, city, 7, "ru").enqueue(new Callback<WeatherApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<WeatherApiResponse> call, @NonNull Response<WeatherApiResponse> response) {
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    if (btnRefresh != null) btnRefresh.clearAnimation();
-                    if (response.isSuccessful() && response.body() != null) {
-                        WeatherApiResponse weatherData = response.body();
-                        String locationTzId = weatherData.location.tzId;
-                        if (locationTzId == null || locationTzId.isEmpty()) {
-                            locationTzId = TimeZone.getDefault().getID();
-                        }
-                        List<WeatherApiResponse.ForecastDay> allDays = weatherData.forecast.forecastday;
-                        List<WeatherApiResponse.ForecastDay> futureDays = new ArrayList<>();
-                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-                        sdf.setTimeZone(TimeZone.getTimeZone(locationTzId));
-                        String todayDateString = sdf.format(new Date());
+                if (btnRefresh != null) btnRefresh.clearAnimation();
+                if (response.isSuccessful() && response.body() != null) {
+                    WeatherApiResponse weatherData = response.body();
 
-                        for (WeatherApiResponse.ForecastDay day : allDays) {
-                            if (day.date.compareTo(todayDateString) >= 0) {
-                                futureDays.add(day);
-                            }
+                    // Фильтруем прошедшие дни
+                    String locationTzId = weatherData.location.tzId;
+                    if (locationTzId == null || locationTzId.isEmpty()) locationTzId = TimeZone.getDefault().getID();
+
+                    List<WeatherApiResponse.ForecastDay> futureDays = new ArrayList<>();
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                    sdf.setTimeZone(TimeZone.getTimeZone(locationTzId));
+                    String todayDateString = sdf.format(new Date());
+
+                    for (WeatherApiResponse.ForecastDay day : weatherData.forecast.forecastday) {
+                        if (day.date.compareTo(todayDateString) >= 0) {
+                            futureDays.add(day);
                         }
-                        if (!futureDays.isEmpty()) {
-                            weatherData.forecast.forecastday = futureDays;
-                            lastWeatherResponse = weatherData;
-                            updateUI(lastWeatherResponse);
-                        } else {
-                            Toast.makeText(FishingForecastActivity.this, "Не удалось получить актуальный прогноз", Toast.LENGTH_LONG).show();
-                        }
-                    } else {
-                        Toast.makeText(FishingForecastActivity.this, "Ошибка: Город не найден", Toast.LENGTH_LONG).show();
                     }
-                }, 1000);
+                    if (!futureDays.isEmpty()) {
+                        weatherData.forecast.forecastday = futureDays;
+                        lastWeatherResponse = weatherData;
+                        updateUI(lastWeatherResponse);
+                    }
+                } else {
+                    Toast.makeText(FishingForecastActivity.this, "Ошибка города", Toast.LENGTH_SHORT).show();
+                }
             }
 
             @Override
             public void onFailure(@NonNull Call<WeatherApiResponse> call, @NonNull Throwable t) {
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    if (btnRefresh != null) btnRefresh.clearAnimation();
-                    Toast.makeText(FishingForecastActivity.this, "Сетевая ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show();
-                }, 1000);
+                if (btnRefresh != null) btnRefresh.clearAnimation();
             }
         });
     }
@@ -327,8 +286,9 @@ public class FishingForecastActivity extends AppCompatActivity {
     private void updateUI(WeatherApiResponse data) {
         tvToolbarCity.setText(data.location.name);
         tvToolbarRegion.setText(data.location.region);
-        String timeZoneId = data.location.tzId;
-        FishingPagerAdapter adapter = new FishingPagerAdapter(this, data, currentFish, timeZoneId);
+
+        // Используем внутренний адаптер
+        FishingPagerAdapter adapter = new FishingPagerAdapter(this, data, currentFish, data.location.tzId);
         viewPager.setAdapter(adapter);
         viewPager.setCurrentItem(0, false);
     }
@@ -339,23 +299,18 @@ public class FishingForecastActivity extends AppCompatActivity {
             fetchWeather(DEFAULT_CITY);
             return;
         }
-        DocumentReference docRef = db.collection(FB_COLLECTION).document(user.getUid());
-        docRef.get().addOnSuccessListener(documentSnapshot -> {
+        db.collection("prognoz_klev").document(user.getUid()).get().addOnSuccessListener(documentSnapshot -> {
             if (documentSnapshot.exists() && documentSnapshot.contains("Locations")) {
                 List<String> cities = (List<String>) documentSnapshot.get("Locations");
                 if (cities != null && !cities.isEmpty()) {
                     currentCity = cities.get(cities.size() - 1);
-                } else {
-                    currentCity = DEFAULT_CITY;
                 }
-            } else {
-                currentCity = DEFAULT_CITY;
             }
             fetchWeather(currentCity);
-        }).addOnFailureListener(e -> {
-            fetchWeather(DEFAULT_CITY);
-        });
+        }).addOnFailureListener(e -> fetchWeather(DEFAULT_CITY));
     }
+
+    // --- ВНУТРЕННИЕ КЛАССЫ АДАПТЕРА И ФРАГМЕНТА ---
 
     private static class FishingPagerAdapter extends FragmentStateAdapter {
         private final WeatherApiResponse weatherData;
@@ -454,13 +409,8 @@ public class FishingForecastActivity extends AppCompatActivity {
         }
 
         private String convertWindDirectionToRussian(String windDir) {
-            if (windDir == null || windDir.isEmpty()) {
-                return "-";
-            }
-            return windDir.replace("N", "С")
-                    .replace("S", "Ю")
-                    .replace("E", "В")
-                    .replace("W", "З");
+            if (windDir == null || windDir.isEmpty()) return "-";
+            return windDir.replace("N", "С").replace("S", "Ю").replace("E", "В").replace("W", "З");
         }
 
         private void populateBiteForecast(View view, WeatherApiResponse.ForecastDay day, String fish) {
@@ -585,7 +535,6 @@ public class FishingForecastActivity extends AppCompatActivity {
 
             int score = (hour.tempC > 8 && hour.tempC < 20) ? 3 : 1;
             holder.llBiteIndicator.removeAllViews();
-
             holder.llBiteIndicator.setWeightSum(5.0f);
 
             for (int i = 0; i < 5; i++) {

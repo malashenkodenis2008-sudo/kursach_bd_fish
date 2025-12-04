@@ -7,6 +7,8 @@
     android:layout_height="match_parent"
     tools:context=".RodGuideActivity">
 
+    <!-- КОРНЕВОЙ KONTEINER -->
+    <!-- Добавляем фон #0F172A, чтобы перекрыть белый цвет окна -->
     <LinearLayout
         android:id="@+id/main_content_rod_guide"
         android:layout_width="match_parent"
@@ -18,7 +20,7 @@
             android:id="@+id/appBarLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#1F293D">
+            android:background="#1F293D"> <!-- Цвет шапки чуть светлее -->
 
             <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbar_rod_guide"
@@ -27,6 +29,7 @@
                 app:contentInsetStart="0dp"
                 app:title="">
 
+                <!-- Левая кнопка меню -->
                 <ImageButton
                     android:id="@+id/btn_menu_rod_guide"
                     android:layout_width="48dp"
@@ -34,11 +37,11 @@
                     android:layout_gravity="start"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Меню"
-                    android:src="@drawable/ic_menu"
                     android:padding="10dp"
+                    android:src="@drawable/ic_menu"
                     app:tint="@android:color/white" />
 
-
+                <!-- Заголовок по центру -->
                 <TextView
                     android:id="@+id/tvToolbarTitle"
                     android:layout_width="wrap_content"
@@ -49,14 +52,14 @@
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
-
+                <!-- Контейнер для правых кнопок -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:layout_gravity="end"
                     android:orientation="horizontal">
 
-
+                    <!-- Кнопка "Содержание" -->
                     <ImageButton
                         android:id="@+id/btn_contents_rod_guide"
                         android:layout_width="48dp"
@@ -67,7 +70,7 @@
                         android:src="@drawable/ic_contents_placeholder"
                         app:tint="@android:color/white" />
 
-
+                    <!-- Кнопка "Настройки" -->
                     <ImageButton
                         android:id="@+id/btn_settings_rod_guide"
                         android:layout_width="48dp"
@@ -82,6 +85,7 @@
             </com.google.android.material.appbar.MaterialToolbar>
         </com.google.android.material.appbar.AppBarLayout>
 
+        <!-- FrameLayout для контента с прокруткой -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
@@ -89,8 +93,9 @@
             <androidx.core.widget.NestedScrollView
                 android:id="@+id/nested_scroll_view_rod"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:background="#0F172A"> <!-- Фон также и для ScrollView -->
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -220,7 +225,6 @@
                         style="@style/FishDetailText" />
                 </LinearLayout>
 
-
             </androidx.core.widget.NestedScrollView>
 
             <ProgressBar
@@ -240,11 +244,7 @@
         android:background="#212121"
         android:theme="@style/CustomNavigationView"
         app:headerLayout="@layout/nav_header"
-
-
         app:itemBackground="@drawable/nav_item_selected_background"
-
-
         app:itemHorizontalPadding="16dp"
         app:itemIconTint="#B0FFFFFF"
         app:itemTextColor="@android:color/white"
