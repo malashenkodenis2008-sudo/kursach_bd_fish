@@ -31,7 +31,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
@@ -78,10 +77,6 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
 
     private static final String TAG = "MapActivity";
     private final int LOCATION_PERMISSION_REQUEST_CODE = 1;
-    // Коллекция с доп инфой (Имя, Фамилия)
-    private static final String COLLECTION_INFO = "aditional_information_for_user";
-    // Коллекция с основными данными (Никнейм)
-    private static final String COLLECTION_USERS = "Users";
 
     private GoogleMap mMap;
     private FusedLocationProviderClient fusedLocationClient;
@@ -484,6 +479,7 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         updateNavHeader();
         MainActivity.attachVideoTo(this);
     }
+
     private void setupCustomMapButtons() {
         ImageButton btnZoomIn = findViewById(R.id.btn_zoom_in);
         ImageButton btnZoomOut = findViewById(R.id.btn_zoom_out);
@@ -590,6 +586,8 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         });
         updateNavHeader();
     }
+
+    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_map);
         View headerView = navigationView.getHeaderView(0);
@@ -599,54 +597,49 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            String email = userDataManager.getEmail();
-            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            String email = user.getEmail();
             tvUserEmail.setText(email);
 
+            // КЭШ
             String cachedName = userDataManager.getFirstName();
             if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
             else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
-            else tvUsername.setText("Загрузка...");
+            else tvUsername.setText("Пользователь");
 
             String cachedPhoto = userDataManager.getProfileImageUrl();
-            if (!TextUtils.isEmpty(cachedPhoto)) {
-                Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-            }
+            if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
 
-            // --- ЗАГРУЗКА ИЗ FIREBASE (ПРИНУДИТЕЛЬНАЯ) ---
-            db.collection(COLLECTION_USERS).document(user.getUid()).get()
+            // ЗАГРУЗКА ИЗ СЕТИ
+            db.collection("aditional_information_for_user").document(user.getUid()).get()
                     .addOnSuccessListener(documentSnapshot -> {
                         if (documentSnapshot.exists()) {
-                            String username = documentSnapshot.getString("username");
-                            if (username != null && !username.isEmpty()) {
-                                userDataManager.setUsername(username);
-                                if (tvUsername.getText().toString().equals("Загрузка...") || tvUsername.getText().toString().isEmpty()) {
-                                    tvUsername.setText(username);
+                            if (documentSnapshot.contains("profileImageUrl")) {
+                                String imageUrl = documentSnapshot.getString("profileImageUrl");
+                                if (!TextUtils.isEmpty(imageUrl)) {
+                                    userDataManager.setProfileImageUrl(imageUrl);
+                                    Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
                                 }
                             }
+                            String fName = documentSnapshot.getString("firstName");
+                            if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
+                                userDataManager.setFirstName(fName);
+                                tvUsername.setText(fName);
+                            }
                         }
-                        db.collection(COLLECTION_INFO).document(user.getUid()).get()
-                                .addOnSuccessListener(infoSnap -> {
-                                    if (infoSnap.exists()) {
-                                        String photoUrl = infoSnap.getString("profileImageUrl");
-                                        if (photoUrl != null && !photoUrl.isEmpty()) {
-                                            userDataManager.setProfileImageUrl(photoUrl);
-                                            Glide.with(this).load(photoUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-                                        }
-                                        String firstName = infoSnap.getString("firstName");
-                                        if (firstName != null && !firstName.isEmpty() && !firstName.equals("Nil")) {
-                                            userDataManager.setFirstName(firstName);
-                                            tvUsername.setText(firstName);
-                                        }
-                                    }
-                                });
                     });
 
-            ivProfilePic.setOnClickListener(v -> {
-                startActivity(new Intent(this, ProfileActivity.class));
-                drawerLayout.closeDrawer(GravityCompat.START);
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(snap -> {
+                if(snap.exists()){
+                    String username = snap.getString("username");
+                    userDataManager.setUsername(username);
+                    if(tvUsername.getText().toString().equals("Пользователь")) tvUsername.setText(username);
+                }
             });
 
+            ivProfilePic.setOnClickListener(v -> {
+                startActivity(new Intent(MapActivity.this, ProfileActivity.class));
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
         } else {
             tvUsername.setText("Гость");
             tvUserEmail.setText("Войдите в аккаунт");

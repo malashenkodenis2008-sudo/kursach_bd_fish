@@ -19,6 +19,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -44,6 +45,7 @@ public class RodGuideActivity extends BaseActivity {
     private ProgressBar progressBar;
     private NestedScrollView nestedScrollView;
 
+    // ... (переменные для Textviews и ImageViews те же) ...
     private TextView tvIntro, tvAction, tvSpinning, tvFlyFishing, tvFeeder, tvMatch,
             tvPole, tvBolognese, tvCasting, tvBoatIce, tvMaterials, tvHandle, tvGuides, tvReelSeat;
     private TextView headerIntro, headerAction, headerSpinning, headerFlyFishing, headerFeeder, headerMatch,
@@ -136,6 +138,7 @@ public class RodGuideActivity extends BaseActivity {
         });
     }
 
+    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_rod_guide);
         if (navigationView == null) return;
@@ -147,27 +150,58 @@ public class RodGuideActivity extends BaseActivity {
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            String email = userDataManager.getEmail();
-            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            String name = userDataManager.getFirstName();
-            if (TextUtils.isEmpty(name)) name = userDataManager.getUsername();
-            if (TextUtils.isEmpty(name)) name = "Пользователь";
-            tvUsername.setText(name);
+            // КЭШ
+            String cachedName = userDataManager.getFirstName();
+            if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
+            else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
+            else tvUsername.setText("Пользователь");
 
-            String photo = userDataManager.getProfileImageUrl();
-            if (!TextUtils.isEmpty(photo)) {
-                Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-            }
+            String cachedPhoto = userDataManager.getProfileImageUrl();
+            if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+
+            // ЗАГРУЗКА ИЗ СЕТИ
+            db.collection("aditional_information_for_user").document(user.getUid()).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            if (documentSnapshot.contains("profileImageUrl")) {
+                                String imageUrl = documentSnapshot.getString("profileImageUrl");
+                                if (!TextUtils.isEmpty(imageUrl)) {
+                                    userDataManager.setProfileImageUrl(imageUrl);
+                                    Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+                                }
+                            }
+                            String fName = documentSnapshot.getString("firstName");
+                            if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
+                                userDataManager.setFirstName(fName);
+                                tvUsername.setText(fName);
+                            }
+                        }
+                    });
+
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(snap -> {
+                if(snap.exists()){
+                    String username = snap.getString("username");
+                    userDataManager.setUsername(username);
+                    if(tvUsername.getText().toString().equals("Пользователь")) tvUsername.setText(username);
+                }
+            });
 
             ivProfilePic.setOnClickListener(v -> {
                 startActivity(new Intent(this, ProfileActivity.class));
                 drawerLayout.closeDrawer(GravityCompat.START);
             });
+        } else {
+            tvUsername.setText("Гость");
+            tvUserEmail.setText("Войдите в аккаунт");
+            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
         }
     }
 
+    // ... (Остальной код RodGuideActivity без изменений) ...
+    // ...
     private void initViews() {
         drawerLayout = findViewById(R.id.drawer_layout_rod_guide);
         progressBar = findViewById(R.id.progressBarRodGuide);

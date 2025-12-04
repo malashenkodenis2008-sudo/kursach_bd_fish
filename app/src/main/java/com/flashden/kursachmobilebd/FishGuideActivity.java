@@ -42,7 +42,6 @@ public class FishGuideActivity extends BaseActivity {
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
     private UserDataManager userDataManager;
-    private boolean isSubmenuVisible = false;
 
     private FishGuideAdapter adapter;
     private ProgressBar progressBar;
@@ -50,6 +49,7 @@ public class FishGuideActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setNavigationBarColor(Color.parseColor("#0F172A"));
         getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -61,22 +61,23 @@ public class FishGuideActivity extends BaseActivity {
         userDataManager = UserDataManager.getInstance();
 
         progressBar = findViewById(R.id.progressBar);
+        drawerLayout = findViewById(R.id.drawer_layout_fish_guide);
 
         View root = findViewById(R.id.main_content_fish_guide);
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-            v.findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
-            v.findViewById(R.id.rvFishGuide).setPadding(0, 0, 0, bottomInset);
-            return insets;
-        });
+        if (root != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                v.findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
+                v.setPadding(0, 0, 0, bottomInset);
+                return insets;
+            });
+        }
 
-        drawerLayout = findViewById(R.id.drawer_layout_fish_guide);
         findViewById(R.id.btn_menu_fish_guide).setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
 
         setupRecyclerView();
         setupNavigationDrawer();
-
         loadFishDataFromFirebase();
     }
 
@@ -118,22 +119,26 @@ public class FishGuideActivity extends BaseActivity {
 
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_fish_guide);
-        navigationView.getMenu().setGroupVisible(R.id.group_submenu, true);
+        if (navigationView == null) return;
+
+        Menu menu = navigationView.getMenu();
+        menu.setGroupVisible(R.id.group_submenu, true);
         navigationView.setCheckedItem(R.id.nav_sub_fish);
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
-            if (id == R.id.nav_literature) {
-                boolean isVisible = navigationView.getMenu().findItem(R.id.nav_sub_fish).isVisible();
-                navigationView.getMenu().setGroupVisible(R.id.group_submenu, !isVisible);
-                return true;
-            }
-            drawerLayout.closeDrawer(GravityCompat.START);
-            if (id == R.id.nav_sub_fish) {
-                return true;
-            }
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
 
+            if (id == R.id.nav_literature) {
+                boolean isVisible = menu.findItem(R.id.nav_sub_fish).isVisible();
+                menu.setGroupVisible(R.id.group_submenu, !isVisible);
+                return true;
+            }
+
+            drawerLayout.closeDrawer(GravityCompat.START);
+
+            if (id == R.id.nav_sub_fish) return true;
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 Intent intent = null;
                 if (id == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
                 else if (id == R.id.nav_weather) intent = new Intent(this, MainActivity.class);
@@ -141,6 +146,7 @@ public class FishGuideActivity extends BaseActivity {
                 else if (id == R.id.nav_camera) intent = new Intent(this, SmartCameraActivity.class);
                 else if (id == R.id.nav_collection) intent = new Intent(this, CollectionActivity.class);
                 else if (id == R.id.nav_maps) intent = new Intent(this, MapActivity.class);
+
                 else if (id == R.id.nav_sub_rods) intent = new Intent(this, RodGuideActivity.class);
                 else if (id == R.id.nav_sub_reels) intent = new Intent(this, ReelGuideActivity.class);
                 else if (id == R.id.nav_sub_lines) intent = new Intent(this, LineGuideActivity.class);
@@ -154,8 +160,11 @@ public class FishGuideActivity extends BaseActivity {
         });
     }
 
+    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_fish_guide);
+        if (navigationView == null) return;
+
         View headerView = navigationView.getHeaderView(0);
         TextView tvUsername = headerView.findViewById(R.id.tvUsername);
         TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
@@ -163,21 +172,44 @@ public class FishGuideActivity extends BaseActivity {
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            String email = userDataManager.getEmail();
-            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            String name = userDataManager.getFirstName();
-            if (TextUtils.isEmpty(name)) name = userDataManager.getUsername();
-            if (TextUtils.isEmpty(name)) name = "Пользователь";
-            tvUsername.setText(name);
+            // КЭШ
+            String cachedName = userDataManager.getFirstName();
+            if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
+            else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
+            else tvUsername.setText("Пользователь");
 
-            String photo = userDataManager.getProfileImageUrl();
-            if (!TextUtils.isEmpty(photo)) {
-                Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-            } else {
-                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-            }
+            String cachedPhoto = userDataManager.getProfileImageUrl();
+            if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+
+            // ЗАГРУЗКА ИЗ СЕТИ
+            db.collection("aditional_information_for_user").document(user.getUid()).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            if (documentSnapshot.contains("profileImageUrl")) {
+                                String imageUrl = documentSnapshot.getString("profileImageUrl");
+                                if (!TextUtils.isEmpty(imageUrl)) {
+                                    userDataManager.setProfileImageUrl(imageUrl);
+                                    Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+                                }
+                            }
+                            String fName = documentSnapshot.getString("firstName");
+                            if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
+                                userDataManager.setFirstName(fName);
+                                tvUsername.setText(fName);
+                            }
+                        }
+                    });
+
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(snap -> {
+                if(snap.exists()){
+                    String username = snap.getString("username");
+                    userDataManager.setUsername(username);
+                    if(tvUsername.getText().toString().equals("Пользователь")) tvUsername.setText(username);
+                }
+            });
 
             ivProfilePic.setOnClickListener(v -> {
                 startActivity(new Intent(FishGuideActivity.this, ProfileActivity.class));

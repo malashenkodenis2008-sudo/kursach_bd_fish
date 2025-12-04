@@ -15,7 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-// import androidx.appcompat.app.AppCompatActivity; // Удалено
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -252,6 +252,7 @@ public class CollectionActivity extends BaseActivity {
         });
     }
 
+    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_collection);
         View headerView = navigationView.getHeaderView(0);
@@ -261,21 +262,44 @@ public class CollectionActivity extends BaseActivity {
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            String email = userDataManager.getEmail();
-            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            String name = userDataManager.getFirstName();
-            if (TextUtils.isEmpty(name)) name = userDataManager.getUsername();
-            if (TextUtils.isEmpty(name)) name = "Пользователь";
-            tvUsername.setText(name);
+            // КЭШ
+            String cachedName = userDataManager.getFirstName();
+            if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
+            else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
+            else tvUsername.setText("Пользователь");
 
-            String photo = userDataManager.getProfileImageUrl();
-            if (!TextUtils.isEmpty(photo)) {
-                Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-            } else {
-                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
-            }
+            String cachedPhoto = userDataManager.getProfileImageUrl();
+            if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+
+            // ЗАГРУЗКА ИЗ СЕТИ
+            db.collection("aditional_information_for_user").document(user.getUid()).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            if (documentSnapshot.contains("profileImageUrl")) {
+                                String imageUrl = documentSnapshot.getString("profileImageUrl");
+                                if (!TextUtils.isEmpty(imageUrl)) {
+                                    userDataManager.setProfileImageUrl(imageUrl);
+                                    Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+                                }
+                            }
+                            String fName = documentSnapshot.getString("firstName");
+                            if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
+                                userDataManager.setFirstName(fName);
+                                tvUsername.setText(fName);
+                            }
+                        }
+                    });
+
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(snap -> {
+                if(snap.exists()){
+                    String username = snap.getString("username");
+                    userDataManager.setUsername(username);
+                    if(tvUsername.getText().toString().equals("Пользователь")) tvUsername.setText(username);
+                }
+            });
 
             ivProfilePic.setOnClickListener(v -> {
                 startActivity(new Intent(CollectionActivity.this, ProfileActivity.class));

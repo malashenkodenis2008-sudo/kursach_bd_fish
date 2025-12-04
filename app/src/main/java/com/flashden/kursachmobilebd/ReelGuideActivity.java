@@ -137,6 +137,7 @@ public class ReelGuideActivity extends BaseActivity {
         });
     }
 
+    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_reel_guide);
         if (navigationView == null) return;
@@ -158,8 +159,14 @@ public class ReelGuideActivity extends BaseActivity {
             tvUsername.setText(name);
 
             String photo = userDataManager.getProfileImageUrl();
-            if (!TextUtils.isEmpty(photo)) Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-            ivProfilePic.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
+            if (!TextUtils.isEmpty(photo)) {
+                Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+            }
+
+            ivProfilePic.setOnClickListener(v -> {
+                startActivity(new Intent(this, ProfileActivity.class));
+                drawerLayout.closeDrawer(GravityCompat.START);
+            });
         }
     }
 

@@ -23,7 +23,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.app.ActivityCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -33,7 +32,6 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.material.navigation.NavigationView;
@@ -73,11 +71,9 @@ public class MainActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Делаем статус-бар прозрачным и убираем лимиты окна
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
-        // Черный фон окна, чтобы не было белых вспышек
         getWindow().getDecorView().setBackgroundColor(Color.BLACK);
 
         setContentView(R.layout.activity_main);
@@ -86,9 +82,7 @@ public class MainActivity extends BaseActivity {
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        // --- ИСПРАВЛЕНИЕ ОТСТУПОВ ---
         View mainContentRoot = findViewById(R.id.main_content_root);
-
         if (mainContentRoot != null) {
             ViewCompat.setOnApplyWindowInsetsListener(mainContentRoot, (v, insets) -> {
                 int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
@@ -97,7 +91,6 @@ public class MainActivity extends BaseActivity {
                 return insets;
             });
         }
-        // -----------------------------
 
         drawerLayout = findViewById(R.id.drawer_layout);
         navigationView = findViewById(R.id.nav_view);
@@ -110,7 +103,6 @@ public class MainActivity extends BaseActivity {
             locationsLauncher.launch(intent);
         });
 
-        // Настройка ширины шторки меню
         DisplayMetrics metrics = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getMetrics(metrics);
         final int edgeSize = metrics.widthPixels / 3;
@@ -135,22 +127,19 @@ public class MainActivity extends BaseActivity {
             }
         });
 
-        updateNavHeader();
         initViews();
         initApi();
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
-
-        // Инициализируем видеоплеер
         attachVideoTo(this);
 
-        // Проверяем, передал ли нам данные SplashActivity
         WeatherApiResponse preloadedWeather = (WeatherApiResponse) getIntent().getSerializableExtra("PRELOADED_WEATHER");
-
         if (preloadedWeather != null) {
             updateUI(preloadedWeather);
         } else {
             checkLastSelectedCityAndFetchWeather();
         }
+
+        updateNavHeader();
     }
 
     public static void attachVideoTo(Activity activity) {
@@ -233,19 +222,51 @@ public class MainActivity extends BaseActivity {
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            String email = userDataManager.getEmail();
-            if (TextUtils.isEmpty(email)) email = user.getEmail();
+            String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            String name = userDataManager.getFirstName();
-            if (TextUtils.isEmpty(name)) name = userDataManager.getUsername();
-            if (TextUtils.isEmpty(name)) name = "Пользователь";
-            tvUsername.setText(name);
+            // КЭШ
+            String cachedName = userDataManager.getFirstName();
+            if (!TextUtils.isEmpty(cachedName) && !"Nil".equals(cachedName)) tvUsername.setText(cachedName);
+            else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
+            else tvUsername.setText("Загрузка...");
 
-            String photo = userDataManager.getProfileImageUrl();
-            if (!TextUtils.isEmpty(photo)) Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfile);
+            String cachedPhoto = userDataManager.getProfileImageUrl();
+            if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfile);
+
+            // ЗАГРУЗКА ИЗ СЕТИ
+            db.collection("aditional_information_for_user").document(user.getUid()).get()
+                    .addOnSuccessListener(snap -> {
+                        if (snap.exists()) {
+                            String photo = snap.getString("profileImageUrl");
+                            if (!TextUtils.isEmpty(photo)) {
+                                userDataManager.setProfileImageUrl(photo);
+                                Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfile);
+                            }
+                            String fName = snap.getString("firstName");
+                            // ФИЛЬТР NIL
+                            if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
+                                userDataManager.setFirstName(fName);
+                                tvUsername.setText(fName);
+                            }
+                        }
+                    });
+
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(snap -> {
+                if (snap.exists()) {
+                    String username = snap.getString("username");
+                    userDataManager.setUsername(username);
+                    if (tvUsername.getText().toString().equals("Загрузка...") || tvUsername.getText().toString().equals("Nil")) {
+                        tvUsername.setText(username);
+                    }
+                }
+            });
 
             ivProfile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
+        } else {
+            tvUsername.setText("Гость");
+            tvUserEmail.setText("Войдите в аккаунт");
+            ivProfile.setImageResource(R.drawable.ic_menu_profile);
         }
     }
 
@@ -322,7 +343,13 @@ public class MainActivity extends BaseActivity {
         updateWeatherBackground(data.current.isDay);
         tvCityName.setText(data.location.name);
         tvCurrentTemp.setText(String.format(Locale.getDefault(), "%d°", Math.round(data.current.tempC)));
-        tvDescription.setText(data.current.condition.text);
+
+        String conditionText = data.current.condition.text;
+        if (conditionText != null && conditionText.equalsIgnoreCase("Дымка")) {
+            conditionText = "Пасмурно";
+        }
+        tvDescription.setText(conditionText);
+
         WeatherApiResponse.ForecastDay today = data.forecast.forecastday.get(0);
         tvMinMaxTemp.setText(String.format(Locale.getDefault(), "Макс.: %d° / Мин.: %d°", Math.round(today.day.maxtempC), Math.round(today.day.mintempC)));
 

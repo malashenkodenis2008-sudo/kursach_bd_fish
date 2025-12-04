@@ -27,11 +27,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -159,14 +157,13 @@ public class ProfileActivity extends BaseActivity {
 
         docRef.set(data, SetOptions.merge())
                 .addOnSuccessListener(aVoid -> {
-                    userDataManager.setProfileImageUrl(url); // Кэшируем URL
+                    userDataManager.setProfileImageUrl(url);
                     Toast.makeText(ProfileActivity.this, "Фото профиля обновлено", Toast.LENGTH_SHORT).show();
                     Glide.with(ProfileActivity.this).load(url).diskCacheStrategy(DiskCacheStrategy.ALL).into(ivProfileImage);
                 });
     }
 
     private void loadProfileImage() {
-        // Сначала пробуем из кэша
         String cachedUrl = userDataManager.getProfileImageUrl();
         if (!TextUtils.isEmpty(cachedUrl)) {
             Glide.with(this)
@@ -181,12 +178,11 @@ public class ProfileActivity extends BaseActivity {
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) return;
 
-        // Потом обновляем из сети
         db.collection(PROFILE_COLLECTION).document(user.getUid()).get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
                         String imageUrl = documentSnapshot.getString("profileImageUrl");
-                        userDataManager.setProfileImageUrl(imageUrl); // Обновляем кэш
+                        userDataManager.setProfileImageUrl(imageUrl);
                         if (imageUrl != null && !imageUrl.isEmpty()) {
                             Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).diskCacheStrategy(DiskCacheStrategy.ALL).into(ivProfileImage);
                         }
@@ -212,44 +208,43 @@ public class ProfileActivity extends BaseActivity {
     private void displayUserData() {
         FirebaseUser user = mAuth.getCurrentUser();
 
-        // --- 1. ЛОГИКА ОТОБРАЖЕНИЯ EMAIL (ГАРАНТИРОВАННО) ---
         String email = userDataManager.getEmail();
         if (TextUtils.isEmpty(email) && user != null) {
             email = user.getEmail();
-            userDataManager.setEmail(email); // Сохраняем в кэш
+            userDataManager.setEmail(email);
         }
         tvProfileEmail.setText(email != null ? email : "Нет Email");
 
-        // --- 2. ЗАГРУЗКА ИЗ КЭША ТЕКСТОВЫХ ПОЛЕЙ ---
+        // Если в кэше есть "Nil", заменяем на пустоту
+        String fNameCache = userDataManager.getFirstName();
+        if ("Nil".equals(fNameCache)) fNameCache = "";
+
+        String lNameCache = userDataManager.getLastName();
+        if ("Nil".equals(lNameCache)) lNameCache = "";
+
         etProfileUsername.setText(userDataManager.getUsername());
-        etProfileFirstName.setText(userDataManager.getFirstName());
-        etProfileLastName.setText(userDataManager.getLastName());
+        etProfileFirstName.setText(fNameCache);
+        etProfileLastName.setText(lNameCache);
         etProfileAge.setText(userDataManager.getAge());
 
         String gender = userDataManager.getGender();
         tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
 
-        // --- 3. ЛОГИКА ОТОБРАЖЕНИЯ ИМЕНИ В ЗАГОЛОВКЕ (ЧТОБЫ НЕ БЫЛО Nil) ---
-        String firstName = userDataManager.getFirstName();
-        String username = userDataManager.getUsername();
-
-        if (!TextUtils.isEmpty(firstName) && !firstName.equals("Nil")) {
-            tvProfileName.setText(firstName);
-        } else if (!TextUtils.isEmpty(username) && !username.equals("Nil")) {
-            tvProfileName.setText(username);
+        // Логика заголовка
+        if (!TextUtils.isEmpty(fNameCache)) {
+            tvProfileName.setText(fNameCache);
+        } else if (!TextUtils.isEmpty(userDataManager.getUsername())) {
+            tvProfileName.setText(userDataManager.getUsername());
         } else {
             tvProfileName.setText("Пользователь");
         }
 
-        // --- 4. ОБНОВЛЕНИЕ ИЗ FIREBASE (ФОНОВОЕ) ---
         if (user != null) {
             db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
                 if (userDoc.exists()) {
                     String uName = userDoc.getString("username");
                     userDataManager.setUsername(uName);
                     etProfileUsername.setText(uName);
-
-                    // Если имя еще не установлено, ставим username
                     if (tvProfileName.getText().toString().equals("Пользователь") && !TextUtils.isEmpty(uName)) {
                         tvProfileName.setText(uName);
                     }
@@ -258,7 +253,12 @@ public class ProfileActivity extends BaseActivity {
                 db.collection(PROFILE_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
                     if (additionalInfoDoc.exists()) {
                         String fName = additionalInfoDoc.getString("firstName");
+                        // ФИЛЬТР NIL
+                        if ("Nil".equals(fName)) fName = "";
+
                         String lName = additionalInfoDoc.getString("lastName");
+                        if ("Nil".equals(lName)) lName = "";
+
                         String ageVal = additionalInfoDoc.getString("age");
                         String genderVal = additionalInfoDoc.getString("gender");
 
@@ -272,7 +272,7 @@ public class ProfileActivity extends BaseActivity {
                         etProfileAge.setText(ageVal);
                         tvProfileGender.setText(TextUtils.isEmpty(genderVal) ? "Не указано" : genderVal);
 
-                        if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
+                        if (!TextUtils.isEmpty(fName)) {
                             tvProfileName.setText(fName);
                         }
                     }
@@ -326,9 +326,6 @@ public class ProfileActivity extends BaseActivity {
             transaction.set(profileDocRef, additionalInfo, SetOptions.merge());
             return null;
         }).addOnSuccessListener(aVoid -> {
-            Log.d("Firestore", "Транзакция сохранения профиля успешно завершена.");
-
-            // Обновляем кэш
             userDataManager.setUsername(newUsername);
             userDataManager.setFirstName(firstName);
             userDataManager.setLastName(lastName);
@@ -338,7 +335,6 @@ public class ProfileActivity extends BaseActivity {
             displayUserData();
             Toast.makeText(ProfileActivity.this, "Сохранено", Toast.LENGTH_SHORT).show();
         }).addOnFailureListener(e -> {
-            Log.w("Firestore", "Транзакция сохранения профиля провалена.", e);
             Toast.makeText(ProfileActivity.this, "Ошибка сохранения данных.", Toast.LENGTH_SHORT).show();
         });
     }
@@ -458,6 +454,7 @@ public class ProfileActivity extends BaseActivity {
     }
 
     private void logoutUser() {
+        // !!! ОЧИСТКА КЭША ПРИ ВЫХОДЕ !!!
         userDataManager.clearData();
         MainActivity.resetVideoBackground();
         mAuth.signOut();
