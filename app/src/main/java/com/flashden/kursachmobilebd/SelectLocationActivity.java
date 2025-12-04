@@ -23,7 +23,7 @@ import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.app.ActivityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -64,7 +64,7 @@ import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
-public class SelectLocationActivity extends AppCompatActivity implements FishingLocationAdapter.OnCityClickListener {
+public class SelectLocationActivity extends BaseActivity implements FishingLocationAdapter.OnCityClickListener {
 
     private static final String API_KEY = "6221911f4a64498591173144251310";
     private static final String PROGNOZ_COLLECTION = "prognoz_klev";

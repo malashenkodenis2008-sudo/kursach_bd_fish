@@ -4,10 +4,10 @@ import android.os.Bundle;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
-public class AddNewLocationActivity extends AppCompatActivity {
+public class AddNewLocationActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

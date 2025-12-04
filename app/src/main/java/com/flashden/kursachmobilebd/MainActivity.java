@@ -23,7 +23,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.app.ActivityCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -50,7 +50,7 @@ import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends BaseActivity {
 
     private static final String API_KEY = "0917d17824a14b14938155310252611";
     private static final String DEFAULT_CITY = "Минск";
@@ -87,20 +87,13 @@ public class MainActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
 
         // --- ИСПРАВЛЕНИЕ ОТСТУПОВ ---
-        // Находим корневой элемент разметки (в activity_main.xml это ScrollView с id main_content_root)
         View mainContentRoot = findViewById(R.id.main_content_root);
 
         if (mainContentRoot != null) {
             ViewCompat.setOnApplyWindowInsetsListener(mainContentRoot, (v, insets) -> {
-                // Получаем высоту системных баров (статус-бар и навигация)
                 int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
                 int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-
-                // Устанавливаем отступы:
-                // Сверху - чтобы не наезжало на часы/камеру
-                // Снизу - чтобы не наезжало на полоску навигации
                 v.setPadding(0, topInset, 0, bottomInset);
-
                 return insets;
             });
         }

@@ -21,7 +21,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.Preview;
@@ -40,16 +40,14 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-// <-- ДОБАВЛЯЕМ НУЖНЫЕ ИМПОРТЫ
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-// <-- КОНЕЦ ИМПОРТОВ
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class SmartCameraActivity extends AppCompatActivity {
+public class SmartCameraActivity extends BaseActivity {
 
     private static final String TAG = "SmartCameraActivity";
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 100;

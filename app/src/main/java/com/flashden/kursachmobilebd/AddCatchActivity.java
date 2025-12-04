@@ -27,7 +27,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
@@ -56,7 +56,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-public class AddCatchActivity extends AppCompatActivity implements
+public class AddCatchActivity extends BaseActivity implements
         LureSelectionBottomSheet.LureSelectionListener,
         LocationSelectionBottomSheet.LocationSelectionListener,
         CustomCalendarDialog.OnDateSetListener {
@@ -289,7 +289,6 @@ public class AddCatchActivity extends AppCompatActivity implements
             try { length = Double.parseDouble(etLength.getText().toString()); } catch (Exception ignored) {}
             catchData.put("Weight", weight);
             catchData.put("Long", length);
-
 
             catchData.put("Place", tvLocation.getText().toString().replace("Нажми, чтобы выбрать", ""));
             catchData.put("Bait", tvLure.getText().toString().replace("Нажми, чтобы выбрать", ""));

@@ -13,7 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.WindowCompat;
@@ -36,7 +36,7 @@ import com.google.android.libraries.places.api.net.PlacesClient;
 import java.util.Collections;
 import java.util.List;
 
-public class MapSearchActivity extends AppCompatActivity {
+public class MapSearchActivity extends BaseActivity {
 
     private static final String TAG = "MapSearchActivity";
     private PlacesClient placesClient;
@@ -58,9 +58,7 @@ public class MapSearchActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.toolbar_search);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-
         if (!Places.isInitialized()) {
-
             String apiKey = "AIzaSyAOMAJ1qqKN2lj6CdAWeIV16-v7OppHA5s";
             Places.initialize(getApplicationContext(), apiKey);
         }
@@ -127,7 +125,6 @@ public class MapSearchActivity extends AppCompatActivity {
             Toast.makeText(this, "Не удалось получить координаты места", Toast.LENGTH_SHORT).show();
         });
     }
-
 
     static class PlacesAutoCompleteAdapter extends RecyclerView.Adapter<PlacesAutoCompleteAdapter.PredictionViewHolder> {
         private List<AutocompletePrediction> predictions = Collections.emptyList();

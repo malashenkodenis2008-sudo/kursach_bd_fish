@@ -36,7 +36,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Locale;
 
-public class ReelGuideActivity extends AppCompatActivity {
+public class ReelGuideActivity extends BaseActivity {
 
     private DrawerLayout drawerLayout;
     private FirebaseFirestore db;
@@ -163,7 +163,6 @@ public class ReelGuideActivity extends AppCompatActivity {
         }
     }
 
-    // ... (Методы initViews, setupToolbar, loadArticle и UI логика остаются без изменений, просто вставьте их)
     private void initViews() {
         drawerLayout = findViewById(R.id.drawer_layout_reel_guide);
         progressBar = findViewById(R.id.progressBarReelGuide);

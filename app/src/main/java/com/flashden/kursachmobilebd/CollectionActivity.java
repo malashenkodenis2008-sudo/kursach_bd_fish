@@ -15,7 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -36,7 +36,7 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CollectionActivity extends AppCompatActivity {
+public class CollectionActivity extends BaseActivity {
 
     private static final String TAG = "CollectionActivity";
 
@@ -61,34 +61,37 @@ public class CollectionActivity extends AppCompatActivity {
         setContentView(R.layout.activity_collection);
 
         View mainContent = findViewById(R.id.main_content_container);
-        if (mainContent != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(mainContent, (v, insets) -> {
-                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-                v.setPadding(0, topInset, 0, v.getPaddingBottom());
+        ViewCompat.setOnApplyWindowInsetsListener(mainContent, (v, insets) -> {
+            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
 
-                NavigationView navigationView = findViewById(R.id.nav_view_collection);
-                if (navigationView != null) navigationView.setPadding(0, 0, 0, bottomInset);
+            v.setPadding(0, topInset, 0, v.getPaddingBottom());
 
-                return insets;
-            });
-        }
+            NavigationView navigationView = findViewById(R.id.nav_view_collection);
+            navigationView.setPadding(0, 0, 0, bottomInset);
+
+            return insets;
+        });
 
         drawerLayout = findViewById(R.id.drawer_layout_collection);
         View btnAddCatch = findViewById(R.id.btn_add_collection);
 
         rvCatches = findViewById(R.id.rvCatches);
         emptyStateLayout = findViewById(R.id.empty_state_layout);
+        setupRecyclerView();
+        setupSwipeToDelete();
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
         userDataManager = UserDataManager.getInstance();
 
-        setupRecyclerView();
-        setupSwipeToDelete();
+        findViewById(R.id.btn_menu_collection).setOnClickListener(v -> {
+            drawerLayout.openDrawer(GravityCompat.START);
+        });
 
-        findViewById(R.id.btn_menu_collection).setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
-        btnAddCatch.setOnClickListener(v -> startActivity(new Intent(this, AddCatchActivity.class)));
+        btnAddCatch.setOnClickListener(v -> {
+            startActivity(new Intent(this, AddCatchActivity.class));
+        });
 
         setupNavigationDrawer();
     }
@@ -148,28 +151,38 @@ public class CollectionActivity extends AppCompatActivity {
     private void loadCatches() {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) {
+            Log.d(TAG, "Пользователь не авторизован. Показываем пустой экран.");
             updateUI(true);
             return;
         }
+        String userId = currentUser.getUid();
+        Log.d(TAG, "Загрузка улова для пользователя с ID: " + userId);
+
         db.collection("collection_of_caught_fish")
-                .whereEqualTo("Document_ID", currentUser.getUid())
+                .whereEqualTo("Document_ID", userId)
                 .orderBy("Date_of_capture", Query.Direction.DESCENDING)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
+                    Log.d(TAG, "Запрос успешен. Найдено документов: " + queryDocumentSnapshots.size());
+
                     catchList.clear();
                     for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
                         try {
                             CatchRecord record = document.toObject(CatchRecord.class);
                             record.setDocumentId(document.getId());
                             catchList.add(record);
+                            Log.d(TAG, "Добавлен улов: " + record.getSpecies() + " от " + record.getDateOfCapture());
                         } catch (Exception e) {
-                            Log.e(TAG, "Ошибка: " + e.getMessage());
+                            Log.e(TAG, "Ошибка преобразования документа в объект: " + document.getId(), e);
                         }
                     }
                     catchAdapter.updateCatches(catchList);
                     updateUI(catchList.isEmpty());
                 })
-                .addOnFailureListener(e -> updateUI(true));
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Ошибка загрузки улова из Firestore", e);
+                    updateUI(true);
+                });
     }
 
     private void updateUI(boolean isEmpty) {
@@ -192,9 +205,8 @@ public class CollectionActivity extends AppCompatActivity {
 
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_collection);
-        if (navigationView == null) return;
-
         navigationView.setCheckedItem(R.id.nav_collection);
+
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
             Menu menu = navigationView.getMenu();
@@ -210,30 +222,38 @@ public class CollectionActivity extends AppCompatActivity {
 
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 Intent intent = null;
-                if (id == R.id.nav_profile) intent = new Intent(this, ProfileActivity.class);
-                else if (id == R.id.nav_weather) intent = new Intent(this, MainActivity.class);
-                else if (id == R.id.nav_fishing) intent = new Intent(this, FishingForecastActivity.class);
-                else if (id == R.id.nav_camera) intent = new Intent(this, SmartCameraActivity.class);
-                else if (id == R.id.nav_maps) intent = new Intent(this, MapActivity.class);
-                else if (id == R.id.nav_sub_fish) intent = new Intent(this, FishGuideActivity.class);
-                else if (id == R.id.nav_sub_rods) intent = new Intent(this, RodGuideActivity.class);
-                else if (id == R.id.nav_sub_reels) intent = new Intent(this, ReelGuideActivity.class);
-                else if (id == R.id.nav_sub_lines) intent = new Intent(this, LineGuideActivity.class);
+                if (id == R.id.nav_profile) {
+                    intent = new Intent(this, ProfileActivity.class);
+                } else if (id == R.id.nav_weather) {
+                    intent = new Intent(this, MainActivity.class);
+                } else if (id == R.id.nav_fishing) {
+                    intent = new Intent(this, FishingForecastActivity.class);
+                } else if (id == R.id.nav_camera) {
+                    intent = new Intent(this, SmartCameraActivity.class);
+                } else if (id == R.id.nav_maps) {
+                    intent = new Intent(this, MapActivity.class);
+                } else if (id == R.id.nav_sub_fish) {
+                    intent = new Intent(this, FishGuideActivity.class);
+                } else if (id == R.id.nav_sub_rods) {
+                    intent = new Intent(this, RodGuideActivity.class);
+                } else if (id == R.id.nav_sub_reels) {
+                    intent = new Intent(this, ReelGuideActivity.class);
+                } else if (id == R.id.nav_sub_lines) {
+                    intent = new Intent(this, LineGuideActivity.class);
+                }
 
                 if (intent != null) {
                     intent.setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                     startActivity(intent);
                 }
             }, 250);
+
             return true;
         });
     }
 
-    // --- ВОТ ИСПРАВЛЕННЫЙ МЕТОД ДЛЯ ШАПКИ ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_collection);
-        if (navigationView == null) return;
-
         View headerView = navigationView.getHeaderView(0);
         TextView tvUsername = headerView.findViewById(R.id.tvUsername);
         TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
@@ -241,7 +261,6 @@ public class CollectionActivity extends AppCompatActivity {
 
         FirebaseUser user = mAuth.getCurrentUser();
         if (user != null) {
-            // Берем из кэша
             String email = userDataManager.getEmail();
             if (TextUtils.isEmpty(email)) email = user.getEmail();
             tvUserEmail.setText(email);
@@ -254,12 +273,18 @@ public class CollectionActivity extends AppCompatActivity {
             String photo = userDataManager.getProfileImageUrl();
             if (!TextUtils.isEmpty(photo)) {
                 Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
+            } else {
+                ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
             }
 
             ivProfilePic.setOnClickListener(v -> {
-                startActivity(new Intent(this, ProfileActivity.class));
+                startActivity(new Intent(CollectionActivity.this, ProfileActivity.class));
                 drawerLayout.closeDrawer(GravityCompat.START);
             });
+        } else {
+            tvUsername.setText("Гость");
+            tvUserEmail.setText("Войдите в аккаунт");
+            ivProfilePic.setImageResource(R.drawable.ic_menu_profile);
         }
     }
 }

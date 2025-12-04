@@ -18,7 +18,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
@@ -31,7 +31,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
 
-public class AddNewLureActivity extends AppCompatActivity {
+public class AddNewLureActivity extends BaseActivity {
 
     private static final String TAG = "AddNewLureActivity";
 

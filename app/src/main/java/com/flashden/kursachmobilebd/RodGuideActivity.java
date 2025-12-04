@@ -19,7 +19,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -36,7 +35,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Locale;
 
-public class RodGuideActivity extends AppCompatActivity {
+public class RodGuideActivity extends BaseActivity {
 
     private DrawerLayout drawerLayout;
     private FirebaseFirestore db;
@@ -45,7 +44,6 @@ public class RodGuideActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private NestedScrollView nestedScrollView;
 
-    // ... (переменные для Textviews и ImageViews те же) ...
     private TextView tvIntro, tvAction, tvSpinning, tvFlyFishing, tvFeeder, tvMatch,
             tvPole, tvBolognese, tvCasting, tvBoatIce, tvMaterials, tvHandle, tvGuides, tvReelSeat;
     private TextView headerIntro, headerAction, headerSpinning, headerFlyFishing, headerFeeder, headerMatch,
@@ -138,7 +136,6 @@ public class RodGuideActivity extends AppCompatActivity {
         });
     }
 
-    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_rod_guide);
         if (navigationView == null) return;
@@ -171,8 +168,6 @@ public class RodGuideActivity extends AppCompatActivity {
         }
     }
 
-    // ... (Методы initViews, setupToolbar, loadArticle, populateUI, showCustomPopupWindow и т.д. остаются без изменений, они рабочие) ...
-    // Вставьте сюда весь код UI логики из вашего файла RodGuideActivity.java
     private void initViews() {
         drawerLayout = findViewById(R.id.drawer_layout_rod_guide);
         progressBar = findViewById(R.id.progressBarRodGuide);

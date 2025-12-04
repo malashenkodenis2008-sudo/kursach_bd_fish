@@ -9,7 +9,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -18,7 +18,7 @@ import com.bumptech.glide.Glide;
 import java.text.SimpleDateFormat;
 import java.util.Locale;
 
-public class CatchDetailActivity extends AppCompatActivity {
+public class CatchDetailActivity extends BaseActivity {
 
     private ImageView ivCatchPhoto;
     private TextView tvWeight, tvLength, tvDateTime, tvLure, tvLocation, tvNotes, toolbarTitle;
@@ -28,20 +28,14 @@ public class CatchDetailActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Убираем белые полосы и делаем прозрачный статус-бар
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
         setContentView(R.layout.activity_catch_detail);
-
-        // Настраиваем отступы
         setupWindowInsets();
-
-        // Настраиваем тулбар и кнопку назад
         setupToolbar();
 
-        // Инициализация View
         ivCatchPhoto = findViewById(R.id.ivCatchPhoto);
         tvWeight = findViewById(R.id.tvWeight);
         tvLength = findViewById(R.id.tvLength);
@@ -52,7 +46,6 @@ public class CatchDetailActivity extends AppCompatActivity {
         toolbarTitle = findViewById(R.id.toolbar_title);
         notesContainer = findViewById(R.id.notes_container);
 
-        // Получаем данные
         CatchRecord catchRecord = (CatchRecord) getIntent().getSerializableExtra("CATCH_RECORD");
         if (catchRecord != null) {
             populateUI(catchRecord);
@@ -62,66 +55,41 @@ public class CatchDetailActivity extends AppCompatActivity {
     private void setupToolbar() {
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayShowTitleEnabled(false);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
-        // ВАЖНО: Это чинит кнопку "Назад"
+        getSupportActionBar().setDisplayShowTitleEnabled(false);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         toolbar.setNavigationOnClickListener(v -> finish());
     }
 
-    private void setupWindowInsets() {
-        View root = findViewById(R.id.detail_root);
-        if (root != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-
-                // Отступ для шапки
-                findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
-                // Отступ для контента снизу
-                findViewById(R.id.scroll_content).setPadding(0, 0, 0, bottomInset);
-
-                return insets;
-            });
-        }
-    }
-
     private void populateUI(CatchRecord record) {
-        // 1. Заголовок (Вид рыбы)
         toolbarTitle.setText(record.getSpecies());
 
-        // 2. Фото
         Glide.with(this)
                 .load(record.getImageUrl())
                 .placeholder(R.drawable.ic_fish_placeholder_gray)
                 .into(ivCatchPhoto);
 
-        // 3. Вес и Длина
         tvWeight.setText(String.format(new Locale("ru"), "%.1f кг", record.getWeight()));
         tvLength.setText(String.format(new Locale("ru"), "%.2f м", record.getLength()));
 
-        // 4. Дата
         if (record.getDateOfCapture() != null) {
             SimpleDateFormat sdf = new SimpleDateFormat("d MMMM yyyy 'г.'", new Locale("ru"));
             tvDateTime.setText(sdf.format(record.getDateOfCapture()));
         }
 
-        // 5. Приманка
         if (!TextUtils.isEmpty(record.getBait())) {
+            tvLure.setVisibility(View.VISIBLE);
             tvLure.setText(record.getBait());
         } else {
-            tvLure.setText("Не указано");
+            tvLure.setVisibility(View.GONE);
         }
 
-        // 6. Место
         if (!TextUtils.isEmpty(record.getPlace())) {
+            tvLocation.setVisibility(View.VISIBLE);
             tvLocation.setText(record.getPlace());
         } else {
-            tvLocation.setText("Не указано");
+            tvLocation.setVisibility(View.GONE);
         }
 
-        // 7. Заметки (Скрываем контейнер, если пусто)
         if (!TextUtils.isEmpty(record.getNotes())) {
             notesContainer.setVisibility(View.VISIBLE);
             tvNotes.setText(record.getNotes());
@@ -130,9 +98,19 @@ public class CatchDetailActivity extends AppCompatActivity {
         }
     }
 
+    private void setupWindowInsets() {
+        View root = findViewById(R.id.detail_root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
+            findViewById(R.id.scroll_content).setPadding(0, 0, 0, bottomInset);
+            return insets;
+        });
+    }
+
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        // Дублирующая проверка для надежности
         if (item.getItemId() == android.R.id.home) {
             finish();
             return true;

@@ -20,7 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -32,7 +32,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Locale;
 
-public class FishDetailActivity extends AppCompatActivity {
+public class FishDetailActivity extends BaseActivity {
 
     public static final String EXTRA_FISH_NAME = "extra_fish_name";
     public static final String EXTRA_FISH_IMAGE_NAME = "extra_fish_image_name";
@@ -62,8 +62,6 @@ public class FishDetailActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // 1. Настройка цветов статус-бара (как в FishGuideActivity)
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setNavigationBarColor(Color.parseColor("#0F172A"));
         getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -84,18 +82,14 @@ public class FishDetailActivity extends AppCompatActivity {
         setupToolbar(fishName);
         applyInitialSettings();
 
-        // 2. Настройка отступов
         View root = findViewById(R.id.main_content_fish_detail);
-        if (root != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-
-                v.findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
-                v.setPadding(0, 0, 0, bottomInset);
-                return insets;
-            });
-        }
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            v.findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
+            v.setPadding(0, 0, 0, bottomInset);
+            return insets;
+        });
 
         loadFishDetails(fishName);
     }
@@ -103,7 +97,6 @@ public class FishDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Включаем видео-фон при возврате (если нужно, можно убрать)
         MainActivity.attachVideoTo(this);
     }
 
@@ -120,28 +113,23 @@ public class FishDetailActivity extends AppCompatActivity {
 
     private void setupToolbar(String title) {
         Toolbar toolbar = findViewById(R.id.toolbar_fish_detail);
-        setSupportActionBar(toolbar); // Активируем Toolbar
-
+        setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayShowTitleEnabled(false); // Скрываем стандартный заголовок
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);   // Показываем стрелку
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setHomeButtonEnabled(true);
         }
-
         tvToolbarTitle.setText(title);
-
-        // Дополнительный слушатель (на всякий случай)
         toolbar.setNavigationOnClickListener(v -> finish());
 
         ImageButton settingsButton = findViewById(R.id.btn_settings_fish_detail);
         settingsButton.setOnClickListener(this::showCustomPopupWindow);
     }
 
-    // Обработка нажатия на стрелку "Назад" в меню
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            finish(); // Закрываем активность
+            finish();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -177,16 +165,21 @@ public class FishDetailActivity extends AppCompatActivity {
         View popupView = LayoutInflater.from(this).inflate(R.layout.popup_font_control, null);
         final PopupWindow fontPopupWindow = new PopupWindow(popupView, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, true);
         fontPopupWindow.setElevation(20);
+
         TextView tvFontSizeDisplay = popupView.findViewById(R.id.tv_font_size_display);
         Runnable updateDisplay = () -> tvFontSizeDisplay.setText("Шрифт: " + currentFontSize);
         updateDisplay.run();
+
         fontChangeHandler = new Handler();
         increaseFontRunnable = () -> { if (currentFontSize < 44) { currentFontSize++; applyFontSize(); updateDisplay.run(); fontChangeHandler.postDelayed(increaseFontRunnable, 100); } };
         decreaseFontRunnable = () -> { if (currentFontSize > 8) { currentFontSize--; applyFontSize(); updateDisplay.run(); fontChangeHandler.postDelayed(decreaseFontRunnable, 100); } };
+
         popupView.findViewById(R.id.btn_increase_font).setOnClickListener(v -> { if (currentFontSize < 44) { currentFontSize++; applyFontSize(); updateDisplay.run(); } });
         popupView.findViewById(R.id.btn_increase_font).setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_DOWN) fontChangeHandler.postDelayed(increaseFontRunnable, 500); if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) fontChangeHandler.removeCallbacks(increaseFontRunnable); return false; });
+
         popupView.findViewById(R.id.btn_decrease_font).setOnClickListener(v -> { if (currentFontSize > 8) { currentFontSize--; applyFontSize(); updateDisplay.run(); } });
         popupView.findViewById(R.id.btn_decrease_font).setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_DOWN) fontChangeHandler.postDelayed(decreaseFontRunnable, 500); if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) fontChangeHandler.removeCallbacks(decreaseFontRunnable); return false; });
+
         fontPopupWindow.showAsDropDown(anchor, -16, 0);
     }
 
@@ -195,16 +188,21 @@ public class FishDetailActivity extends AppCompatActivity {
         View popupView = LayoutInflater.from(this).inflate(R.layout.popup_spacing_control, null);
         final PopupWindow spacingPopupWindow = new PopupWindow(popupView, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, true);
         spacingPopupWindow.setElevation(20);
+
         TextView tvSpacingDisplay = popupView.findViewById(R.id.tv_spacing_display);
         Runnable updateDisplay = () -> tvSpacingDisplay.setText(String.format(Locale.US, "Интервал: %.1f", currentLineSpacing));
         updateDisplay.run();
+
         spacingChangeHandler = new Handler();
         increaseSpacingRunnable = () -> { if (currentLineSpacing < 2.0f) { currentLineSpacing += 0.1f; applyLineSpacing(); updateDisplay.run(); spacingChangeHandler.postDelayed(increaseSpacingRunnable, 100); } };
         decreaseSpacingRunnable = () -> { if (currentLineSpacing > 1.0f) { currentLineSpacing -= 0.1f; applyLineSpacing(); updateDisplay.run(); spacingChangeHandler.postDelayed(decreaseSpacingRunnable, 100); } };
+
         popupView.findViewById(R.id.btn_increase_spacing).setOnClickListener(v -> { if (currentLineSpacing < 2.0f) { currentLineSpacing += 0.1f; applyLineSpacing(); updateDisplay.run(); } });
         popupView.findViewById(R.id.btn_increase_spacing).setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_DOWN) spacingChangeHandler.postDelayed(increaseSpacingRunnable, 500); if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) spacingChangeHandler.removeCallbacks(increaseSpacingRunnable); return false; });
+
         popupView.findViewById(R.id.btn_decrease_spacing).setOnClickListener(v -> { if (currentLineSpacing > 1.0f) { currentLineSpacing -= 0.1f; applyLineSpacing(); updateDisplay.run(); } });
         popupView.findViewById(R.id.btn_decrease_spacing).setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_DOWN) spacingChangeHandler.postDelayed(decreaseSpacingRunnable, 500); if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) spacingChangeHandler.removeCallbacks(decreaseSpacingRunnable); return false; });
+
         spacingPopupWindow.showAsDropDown(anchor, -16, 0);
     }
 
@@ -213,16 +211,55 @@ public class FishDetailActivity extends AppCompatActivity {
         View popupView = LayoutInflater.from(this).inflate(R.layout.popup_contrast_control, null);
         final PopupWindow contrastPopupWindow = new PopupWindow(popupView, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, true);
         contrastPopupWindow.setElevation(20);
+
         TextView tvContrastDisplay = popupView.findViewById(R.id.tv_contrast_display);
         Runnable updateDisplay = () -> tvContrastDisplay.setText(String.format(Locale.US, "Контраст: %.2f", currentContrast));
         updateDisplay.run();
+
         contrastChangeHandler = new Handler();
-        increaseContrastRunnable = () -> { if (currentContrast < MAX_CONTRAST) { currentContrast = Math.min(MAX_CONTRAST, currentContrast + CONTRAST_STEP); applyContrast(); updateDisplay.run(); contrastChangeHandler.postDelayed(increaseContrastRunnable, 100); } };
-        decreaseContrastRunnable = () -> { if (currentContrast > MIN_CONTRAST) { currentContrast = Math.max(MIN_CONTRAST, currentContrast - CONTRAST_STEP); applyContrast(); updateDisplay.run(); contrastChangeHandler.postDelayed(decreaseContrastRunnable, 100); } };
-        popupView.findViewById(R.id.btn_increase_contrast).setOnClickListener(v -> { if (currentContrast < MAX_CONTRAST) { currentContrast = Math.min(MAX_CONTRAST, currentContrast + CONTRAST_STEP); applyContrast(); updateDisplay.run(); } });
-        popupView.findViewById(R.id.btn_increase_contrast).setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_DOWN) contrastChangeHandler.postDelayed(increaseContrastRunnable, 500); if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) contrastChangeHandler.removeCallbacks(increaseContrastRunnable); return false; });
-        popupView.findViewById(R.id.btn_decrease_contrast).setOnClickListener(v -> { if (currentContrast > MIN_CONTRAST) { currentContrast = Math.max(MIN_CONTRAST, currentContrast - CONTRAST_STEP); applyContrast(); updateDisplay.run(); } });
-        popupView.findViewById(R.id.btn_decrease_contrast).setOnTouchListener((v, event) -> { if (event.getAction() == MotionEvent.ACTION_DOWN) contrastChangeHandler.postDelayed(decreaseContrastRunnable, 500); if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) contrastChangeHandler.removeCallbacks(decreaseContrastRunnable); return false; });
+        increaseContrastRunnable = () -> {
+            if (currentContrast < MAX_CONTRAST) {
+                currentContrast = Math.min(MAX_CONTRAST, currentContrast + CONTRAST_STEP);
+                applyContrast();
+                updateDisplay.run();
+                contrastChangeHandler.postDelayed(increaseContrastRunnable, 100);
+            }
+        };
+        decreaseContrastRunnable = () -> {
+            if (currentContrast > MIN_CONTRAST) {
+                currentContrast = Math.max(MIN_CONTRAST, currentContrast - CONTRAST_STEP);
+                applyContrast();
+                updateDisplay.run();
+                contrastChangeHandler.postDelayed(decreaseContrastRunnable, 100);
+            }
+        };
+
+        popupView.findViewById(R.id.btn_increase_contrast).setOnClickListener(v -> {
+            if (currentContrast < MAX_CONTRAST) {
+                currentContrast = Math.min(MAX_CONTRAST, currentContrast + CONTRAST_STEP);
+                applyContrast();
+                updateDisplay.run();
+            }
+        });
+        popupView.findViewById(R.id.btn_increase_contrast).setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) contrastChangeHandler.postDelayed(increaseContrastRunnable, 500);
+            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) contrastChangeHandler.removeCallbacks(increaseContrastRunnable);
+            return false;
+        });
+
+        popupView.findViewById(R.id.btn_decrease_contrast).setOnClickListener(v -> {
+            if (currentContrast > MIN_CONTRAST) {
+                currentContrast = Math.max(MIN_CONTRAST, currentContrast - CONTRAST_STEP);
+                applyContrast();
+                updateDisplay.run();
+            }
+        });
+        popupView.findViewById(R.id.btn_decrease_contrast).setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) contrastChangeHandler.postDelayed(decreaseContrastRunnable, 500);
+            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) contrastChangeHandler.removeCallbacks(decreaseContrastRunnable);
+            return false;
+        });
+
         contrastPopupWindow.showAsDropDown(anchor, -16, 0);
     }
 
@@ -249,6 +286,7 @@ public class FishDetailActivity extends AppCompatActivity {
     private void applyContrast() {
         int alpha = (int) (currentContrast * 255);
         int color = Color.argb(alpha, 255, 255, 255);
+
         TextView[] textViews = {tvAppearance, tvDiet, tvLifestyle, tvReproduction, tvFishingFeatures};
         for (TextView tv : textViews) {
             if (tv != null) tv.setTextColor(color);

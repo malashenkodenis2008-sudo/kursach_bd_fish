@@ -13,7 +13,7 @@ import android.widget.ImageButton;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -40,7 +40,7 @@ import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
-public class LocationsActivity extends AppCompatActivity implements CityAdapter.OnCityClickListener {
+public class LocationsActivity extends BaseActivity implements CityAdapter.OnCityClickListener {
 
     private static final String API_KEY = "0917d17824a14b14938155310252611";
     private static final String CITIES_COLLECTION = "user_cities";
