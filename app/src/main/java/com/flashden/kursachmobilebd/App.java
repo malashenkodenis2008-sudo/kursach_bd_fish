@@ -10,15 +10,14 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
 
-        // 1. Инициализируем менеджер данных
+
         UserDataManager.getInstance().init(this);
 
-        // 2. Включаем оффлайн-кэширование для Firestore
-        // (Оно включено по умолчанию, но здесь мы можем задать размер кэша)
+
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         FirebaseFirestoreSettings settings = new FirebaseFirestoreSettings.Builder()
-                .setPersistenceEnabled(true) // Принудительно включаем оффлайн
-                .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED) // Неограниченный кэш
+                .setPersistenceEnabled(true)
+                .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
                 .build();
         db.setFirestoreSettings(settings);
     }

@@ -139,7 +139,7 @@ public class LineGuideActivity extends BaseActivity {
         });
     }
 
-    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
+
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_line_guide);
         if (navigationView == null) return;

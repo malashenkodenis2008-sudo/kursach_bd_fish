@@ -16,22 +16,21 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.gms.maps.model.LatLng;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.io.Serializable;
+import org.osmdroid.util.GeoPoint; // ВАЖНО: Используем GeoPoint
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
 
-    private static final String ARG_LAT_LNG = "arg_lat_lng";
+    private static final String ARG_GEO_POINT = "arg_geo_point";
     private static final String ARG_EDIT_MARKER_DATA = "arg_edit_marker_data";
 
-    private LatLng initialPosition;
+    private GeoPoint initialPosition; // ВАЖНО: Тип GeoPoint
     private OnMarkerSaveListener mListener;
     private MarkerIconAdapter adapter;
     private List<MarkerIcon> iconList;
@@ -53,10 +52,10 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
         void onMarkerSave(CustomMarkerData markerData);
     }
 
-    public static AddMarkerBottomSheet newInstance(LatLng latLng) {
+    public static AddMarkerBottomSheet newInstance(GeoPoint geoPoint) {
         AddMarkerBottomSheet fragment = new AddMarkerBottomSheet();
         Bundle args = new Bundle();
-        args.putParcelable(ARG_LAT_LNG, latLng);
+        args.putSerializable(ARG_GEO_POINT, geoPoint);
         fragment.setArguments(args);
         return fragment;
     }
@@ -68,7 +67,6 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
         fragment.setArguments(args);
         return fragment;
     }
-
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -87,10 +85,11 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
             if (getArguments().containsKey(ARG_EDIT_MARKER_DATA)) {
                 existingMarkerData = (CustomMarkerData) getArguments().getSerializable(ARG_EDIT_MARKER_DATA);
                 if (existingMarkerData != null) {
+                    // Здесь была ошибка, если CustomMarkerData не обновлен
                     initialPosition = existingMarkerData.getPosition();
                 }
             } else {
-                initialPosition = getArguments().getParcelable(ARG_LAT_LNG);
+                initialPosition = (GeoPoint) getArguments().getSerializable(ARG_GEO_POINT);
             }
         }
     }
@@ -116,7 +115,7 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
         manualCoordsContainer = view.findViewById(R.id.manual_coords_container);
         etLatitude = view.findViewById(R.id.et_latitude);
         etLongitude = view.findViewById(R.id.et_longitude);
-        tvTitle = view.findViewById(R.id.tv_bottom_sheet_title); // <-- НОВОЕ: Инициализация заголовка
+        tvTitle = view.findViewById(R.id.tv_bottom_sheet_title);
 
         setupIconList();
 
@@ -156,13 +155,11 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void populateFieldsForEdit() {
-
         tvTitle.setText("Редактирование метки");
         btnAddMarker.setText("Сохранить");
 
         etMarkerName.setText(existingMarkerData.getTitle());
         etMarkerComment.setText(existingMarkerData.getSnippet());
-
 
         for (int i = 0; i < iconList.size(); i++) {
             if (iconList.get(i).getName().equals(existingMarkerData.getIconType())) {
@@ -170,7 +167,6 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
                 break;
             }
         }
-
 
         if ("Точки".equals(existingMarkerData.getIconType())) {
             updateFieldsState(true);
@@ -183,7 +179,7 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
         String name = etMarkerName.getText().toString().trim();
         String comment = etMarkerComment.getText().toString().trim();
         int selectedPosition = adapter.getSelectedPosition();
-        LatLng finalPosition = initialPosition;
+        GeoPoint finalPosition = initialPosition;
 
         if (selectedPosition == RecyclerView.NO_POSITION) {
             Toast.makeText(getContext(), "Выберите иконку для метки", Toast.LENGTH_SHORT).show();
@@ -195,7 +191,7 @@ public class AddMarkerBottomSheet extends BottomSheetDialogFragment {
             String lonStr = etLongitude.getText().toString().trim();
             if (!TextUtils.isEmpty(latStr) && !TextUtils.isEmpty(lonStr)) {
                 try {
-                    finalPosition = new LatLng(Double.parseDouble(latStr), Double.parseDouble(lonStr));
+                    finalPosition = new GeoPoint(Double.parseDouble(latStr), Double.parseDouble(lonStr));
                 } catch (NumberFormatException e) {
                     Toast.makeText(getContext(), "Неверный формат координат", Toast.LENGTH_SHORT).show();
                     return;

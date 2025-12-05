@@ -9,12 +9,15 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -24,7 +27,6 @@ import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -36,21 +38,11 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.bumptech.glide.Glide;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptor;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.navigation.NavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -63,6 +55,19 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.Transaction;
 
+import org.osmdroid.config.Configuration;
+import org.osmdroid.events.MapEventsReceiver;
+// ВАЖНО: Правильный импорт для MapTileIndex
+import org.osmdroid.util.MapTileIndex;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.tileprovider.tilesource.XYTileSource;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.MapEventsOverlay;
+import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider;
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -71,19 +76,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class MapActivity extends BaseActivity implements OnMapReadyCallback,
-        GoogleMap.OnMapLongClickListener, AddMarkerBottomSheet.OnMarkerSaveListener,
-        GoogleMap.OnMarkerClickListener, MarkerListBottomSheet.OnMarkerAction {
+public class MapActivity extends BaseActivity implements AddMarkerBottomSheet.OnMarkerSaveListener, MarkerListBottomSheet.OnMarkerAction {
 
     private static final String TAG = "MapActivity";
+    private static final String COLLECTION_INFO = "aditional_information_for_user";
+    private static final String COLLECTION_USERS = "Users";
     private final int LOCATION_PERMISSION_REQUEST_CODE = 1;
 
-    private GoogleMap mMap;
+    private MapView mMap; // OSM MapView
+    private MyLocationNewOverlay mLocationOverlay;
+
     private FusedLocationProviderClient fusedLocationClient;
     private DrawerLayout drawerLayout;
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
     private UserDataManager userDataManager;
+
     private Marker searchMarker;
     private List<Marker> customMarkers = new ArrayList<>();
 
@@ -91,11 +99,21 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                    LatLng selectedPlaceLatLng = result.getData().getParcelableExtra("place_latlng");
-                    if (selectedPlaceLatLng != null && mMap != null) {
-                        if (searchMarker != null) searchMarker.remove();
-                        mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(selectedPlaceLatLng, 14f), 2000, null);
-                        searchMarker = mMap.addMarker(new MarkerOptions().position(selectedPlaceLatLng));
+                    double[] coords = result.getData().getDoubleArrayExtra("place_coords");
+                    if (coords != null && mMap != null) {
+                        GeoPoint point = new GeoPoint(coords[0], coords[1]);
+
+                        if (searchMarker != null) searchMarker.remove(mMap);
+
+                        mMap.getController().animateTo(point);
+                        mMap.getController().setZoom(15.0);
+
+                        searchMarker = new Marker(mMap);
+                        searchMarker.setPosition(point);
+                        searchMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                        searchMarker.setTitle("Результат поиска");
+                        mMap.getOverlays().add(searchMarker);
+                        mMap.invalidate();
                     }
                 }
             });
@@ -103,6 +121,11 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        Context ctx = getApplicationContext();
+        Configuration.getInstance().load(ctx, PreferenceManager.getDefaultSharedPreferences(ctx));
+        Configuration.getInstance().setUserAgentValue(getPackageName());
+
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
@@ -126,11 +149,68 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         ImageButton btnMarkerList = findViewById(R.id.btn_marker_list);
         btnMarkerList.setOnClickListener(v -> showMarkerList());
 
-        setupNavigationDrawer();
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.map_fragment);
-        if (mapFragment != null) mapFragment.getMapAsync(this);
+        mMap = findViewById(R.id.map_view);
+        if (mMap != null) {
+            // --- НАСТРОЙКА: КАРТА НА РУССКОМ (GOOGLE TILES) ---
+            XYTileSource googleMapsSource = new XYTileSource(
+                    "Google-Roads",
+                    0, 20, 256, ".png",
+                    new String[] {
+                            "https://mt0.google.com/vt/lyrs=m&hl=ru&x=",
+                            "https://mt1.google.com/vt/lyrs=m&hl=ru&x=",
+                            "https://mt2.google.com/vt/lyrs=m&hl=ru&x=",
+                            "https://mt3.google.com/vt/lyrs=m&hl=ru&x="
+                    }
+            ) {
+                @Override
+                public String getTileURLString(long pMapTileIndex) {
+                    return getBaseUrl() + MapTileIndex.getX(pMapTileIndex) + "&y=" + MapTileIndex.getY(pMapTileIndex) + "&z=" + MapTileIndex.getZoom(pMapTileIndex);
+                }
+            };
+            mMap.setTileSource(googleMapsSource);
+
+            // Отключаем встроенные кнопки зума
+            mMap.setBuiltInZoomControls(false);
+            mMap.setMultiTouchControls(true);
+
+            mMap.getController().setZoom(10.0);
+            GeoPoint startPoint = new GeoPoint(53.902284, 27.561831); // Минск
+            mMap.getController().setCenter(startPoint);
+
+            // Обработка долгого нажатия на карту (создание метки)
+            MapEventsReceiver mReceive = new MapEventsReceiver() {
+                @Override
+                public boolean singleTapConfirmedHelper(GeoPoint p) {
+                    // Закрываем все открытые "облачка" при клике на пустое место
+                    mMap.getOverlays().forEach(overlay -> {
+                        if (overlay instanceof Marker) {
+                            ((Marker) overlay).closeInfoWindow();
+                        }
+                    });
+                    return false;
+                }
+
+                @Override
+                public boolean longPressHelper(GeoPoint p) {
+                    onMapLongClick(p);
+                    return true;
+                }
+            };
+            MapEventsOverlay OverlayEvents = new MapEventsOverlay(mReceive);
+            mMap.getOverlays().add(0, OverlayEvents);
+        }
+
+        setupCustomMapButtons();
+        setupNavigationDrawer();
+        enableMyLocation();
+        loadMarkersFromFirebase();
+    }
+
+    public void onMapLongClick(GeoPoint point) {
+        AddMarkerBottomSheet bottomSheet = AddMarkerBottomSheet.newInstance(point);
+        bottomSheet.show(getSupportFragmentManager(), "AddMarkerBottomSheet");
     }
 
     private void showMarkerList() {
@@ -146,8 +226,8 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         fusedLocationClient.getLastLocation().addOnSuccessListener(location -> {
             ArrayList<CustomMarkerData> markerDataList = new ArrayList<>();
             for (Marker marker : customMarkers) {
-                if (marker.getTag() instanceof CustomMarkerData) {
-                    markerDataList.add((CustomMarkerData) marker.getTag());
+                if (marker.getRelatedObject() instanceof CustomMarkerData) {
+                    markerDataList.add((CustomMarkerData) marker.getRelatedObject());
                 }
             }
             MarkerListBottomSheet bottomSheet = MarkerListBottomSheet.newInstance(markerDataList, location);
@@ -158,33 +238,18 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
     @Override
     public void onFindMarker(CustomMarkerData markerData) {
         if (mMap != null) {
-            mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(markerData.getPosition(), 17f), 1000, null);
+            mMap.getController().animateTo(markerData.getPosition());
+            mMap.getController().setZoom(17.0);
+
             for (Marker marker : customMarkers) {
-                if (marker.getPosition().equals(markerData.getPosition())) {
+                GeoPoint p1 = marker.getPosition();
+                GeoPoint p2 = markerData.getPosition();
+                if (p1.getLatitude() == p2.getLatitude() && p1.getLongitude() == p2.getLongitude()) {
                     marker.showInfoWindow();
                     break;
                 }
             }
         }
-    }
-
-    @Override
-    public void onMapReady(@NonNull GoogleMap googleMap) {
-        mMap = googleMap;
-        mMap.getUiSettings().setZoomControlsEnabled(false);
-        mMap.getUiSettings().setMyLocationButtonEnabled(false);
-        mMap.setOnMapLongClickListener(this);
-        mMap.setOnMarkerClickListener(this);
-
-        enableMyLocation();
-        setupCustomMapButtons();
-        loadMarkersFromFirebase();
-    }
-
-    @Override
-    public void onMapLongClick(@NonNull LatLng latLng) {
-        AddMarkerBottomSheet bottomSheet = AddMarkerBottomSheet.newInstance(latLng);
-        bottomSheet.show(getSupportFragmentManager(), "AddMarkerBottomSheet");
     }
 
     @Override
@@ -233,8 +298,8 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             newMarkerData.put("Document_ID", userId);
             newMarkerData.put("Point_name", markerData.getTitle());
             newMarkerData.put("Description", markerData.getSnippet());
-            newMarkerData.put("Width", markerData.getPosition().latitude);
-            newMarkerData.put("Longitude", markerData.getPosition().longitude);
+            newMarkerData.put("Width", markerData.getPosition().getLatitude());
+            newMarkerData.put("Longitude", markerData.getPosition().getLongitude());
             newMarkerData.put("Type", markerData.getIconType());
             newMarkerData.put("creationDate", FieldValue.serverTimestamp());
 
@@ -255,8 +320,8 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             updatedData.put("Point_name", markerData.getTitle());
         }
         updatedData.put("Description", markerData.getSnippet());
-        updatedData.put("Width", markerData.getPosition().latitude);
-        updatedData.put("Longitude", markerData.getPosition().longitude);
+        updatedData.put("Width", markerData.getPosition().getLatitude());
+        updatedData.put("Longitude", markerData.getPosition().getLongitude());
         updatedData.put("Type", markerData.getIconType());
 
         markerRef.update(updatedData)
@@ -274,9 +339,10 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         String userId = currentUser.getUid();
         db.collection("geo_maps").whereEqualTo("Document_ID", userId).get().addOnSuccessListener(queryDocumentSnapshots -> {
             for (Marker marker : customMarkers) {
-                marker.remove();
+                marker.remove(mMap);
             }
             customMarkers.clear();
+            mMap.invalidate();
 
             for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
                 try {
@@ -288,8 +354,8 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
                     String type = document.getString("Type");
                     Date date = document.getDate("creationDate");
 
-                    if (lat != null && lng != null && title != null && type != null) {
-                        LatLng position = new LatLng(lat, lng);
+                    if (lat != null && lng != null) {
+                        GeoPoint position = new GeoPoint(lat, lng);
                         int iconResId = getIconResourceForType(type);
                         CustomMarkerData markerData = new CustomMarkerData(position, title, snippet, iconResId, type, docId, date);
                         addMarkerToMap(markerData);
@@ -298,35 +364,64 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
                     Log.e(TAG, "Ошибка парсинга метки из Firebase: " + document.getId(), e);
                 }
             }
+            mMap.invalidate();
         }).addOnFailureListener(e -> Log.e(TAG, "Ошибка загрузки меток из Firebase", e));
     }
 
     private void addMarkerToMap(CustomMarkerData markerData) {
         if (mMap == null) return;
-        BitmapDescriptor customIcon = createCustomMarkerBitmap(this, markerData);
-        if (customIcon != null) {
-            MarkerOptions markerOptions = new MarkerOptions()
-                    .position(markerData.getPosition())
-                    .title(markerData.getTitle())
-                    .snippet(markerData.getSnippet())
-                    .icon(customIcon)
-                    .anchor(0.5f, 1.0f);
-            Marker newMarker = mMap.addMarker(markerOptions);
-            if (newMarker != null) {
-                newMarker.setTag(markerData);
-                customMarkers.add(newMarker);
-            }
+
+        Marker marker = new Marker(mMap);
+        marker.setPosition(markerData.getPosition());
+
+        marker.setTitle(markerData.getTitle());
+        marker.setSubDescription(markerData.getSnippet());
+
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+
+        // Уменьшаем иконку
+        Drawable resizedIcon = resizeDrawable(markerData.getIconResId());
+        if (resizedIcon != null) {
+            marker.setIcon(resizedIcon);
+        } else {
+            marker.setIcon(ContextCompat.getDrawable(this, markerData.getIconResId()));
         }
+
+        marker.setRelatedObject(markerData);
+
+        // Логика клика: сначала облачко, потом редактирование
+        marker.setOnMarkerClickListener((m, mapView) -> {
+            if (m.isInfoWindowShown()) {
+                m.closeInfoWindow();
+                CustomMarkerData data = (CustomMarkerData) m.getRelatedObject();
+                showMarkerDetailsDialog(data);
+            } else {
+                // Закрываем другие
+                for(Marker other : customMarkers) other.closeInfoWindow();
+
+                m.showInfoWindow();
+                mapView.getController().animateTo(m.getPosition());
+            }
+            return true;
+        });
+
+        mMap.getOverlays().add(marker);
+        customMarkers.add(marker);
     }
 
-    @Override
-    public boolean onMarkerClick(@NonNull Marker marker) {
-        if (marker.getTag() instanceof CustomMarkerData) {
-            CustomMarkerData data = (CustomMarkerData) marker.getTag();
-            showMarkerDetailsDialog(data);
-            return true;
-        }
-        return false;
+    private Drawable resizeDrawable(int imageResId) {
+        int sizeDp = 48;
+        int sizePx = (int) (sizeDp * getResources().getDisplayMetrics().density);
+
+        Drawable drawable = ContextCompat.getDrawable(this, imageResId);
+        if (drawable == null) return null;
+
+        Bitmap bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+        drawable.draw(canvas);
+
+        return new BitmapDrawable(getResources(), bitmap);
     }
 
     private void showMarkerDetailsDialog(CustomMarkerData data) {
@@ -348,8 +443,8 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         Button btnNavigate = dialogView.findViewById(R.id.btn_navigate);
 
         tvTitle.setText(data.getTitle());
-        tvLat.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().latitude));
-        tvLng.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().longitude));
+        tvLat.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().getLatitude()));
+        tvLng.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().getLongitude()));
 
         if (data.getCreationDate() != null) {
             SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yy - HH:mm", Locale.getDefault());
@@ -398,16 +493,15 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         });
 
         btnNavigate.setOnClickListener(v -> {
-            String uri = String.format(Locale.ENGLISH, "https://www.google.com/maps/dir/?api=1&destination=%f,%f",
-                    data.getPosition().latitude, data.getPosition().longitude);
+            String uri = String.format(Locale.ENGLISH, "google.navigation:q=%f,%f",
+                    data.getPosition().getLatitude(), data.getPosition().getLongitude());
             Intent mapIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
-            mapIntent.setPackage("com.google.android.apps.maps");
 
             if (mapIntent.resolveActivity(getPackageManager()) != null) {
                 startActivity(mapIntent);
                 dialog.dismiss();
             } else {
-                Toast.makeText(this, "Приложение Google Карты не установлено.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Приложение навигации не найдено.", Toast.LENGTH_LONG).show();
             }
         });
 
@@ -417,7 +511,7 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         dialog.show();
     }
 
-    private void calculateDistance(LatLng markerPosition, TextView distanceTextView) {
+    private void calculateDistance(GeoPoint markerPosition, TextView distanceTextView) {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             distanceTextView.setText("Нет разрешений");
             return;
@@ -426,7 +520,7 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             if (location != null) {
                 float[] results = new float[1];
                 Location.distanceBetween(location.getLatitude(), location.getLongitude(),
-                        markerPosition.latitude, markerPosition.longitude, results);
+                        markerPosition.getLatitude(), markerPosition.getLongitude(), results);
                 float distanceInMeters = results[0];
 
                 if (distanceInMeters > 1000) {
@@ -438,21 +532,6 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
                 distanceTextView.setText("Неизвестно");
             }
         });
-    }
-
-    private BitmapDescriptor createCustomMarkerBitmap(Context context, CustomMarkerData markerData) {
-        View markerView = ((LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE))
-                .inflate(R.layout.custom_marker_layout, null);
-        TextView markerText = markerView.findViewById(R.id.marker_text);
-        ImageView markerIcon = markerView.findViewById(R.id.marker_icon);
-        markerText.setText(markerData.getTitle());
-        markerIcon.setImageResource(markerData.getIconResId());
-        markerView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        markerView.layout(0, 0, markerView.getMeasuredWidth(), markerView.getMeasuredHeight());
-        final Bitmap bitmap = Bitmap.createBitmap(markerView.getMeasuredWidth(), markerView.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        markerView.draw(canvas);
-        return BitmapDescriptorFactory.fromBitmap(bitmap);
     }
 
     private int getIconResourceForType(String type) {
@@ -469,7 +548,7 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             case "Лагерь": return R.drawable.ic_marker_camp;
             case "Грибы": return R.drawable.ic_marker_mushrooms;
             case "Точки": return R.drawable.ic_marker_points;
-            default: return 0;
+            default: return R.drawable.ic_location_marker;
         }
     }
 
@@ -478,14 +557,23 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         super.onResume();
         updateNavHeader();
         MainActivity.attachVideoTo(this);
+        if (mMap != null) mMap.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (mMap != null) mMap.onPause();
     }
 
     private void setupCustomMapButtons() {
         ImageButton btnZoomIn = findViewById(R.id.btn_zoom_in);
         ImageButton btnZoomOut = findViewById(R.id.btn_zoom_out);
         ImageButton btnMyLocation = findViewById(R.id.btn_my_location);
-        btnZoomIn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomIn()); });
-        btnZoomOut.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomOut()); });
+
+        btnZoomIn.setOnClickListener(v -> { if (mMap != null) mMap.getController().zoomIn(); });
+        btnZoomOut.setOnClickListener(v -> { if (mMap != null) mMap.getController().zoomOut(); });
+
         btnMyLocation.setOnClickListener(v -> {
             if (mMap != null && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 getDeviceLocation();
@@ -494,38 +582,46 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             }
         });
     }
+
     private void enableMyLocation() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             if (mMap != null) {
-                mMap.setMyLocationEnabled(true);
+                if (mLocationOverlay == null) {
+                    mLocationOverlay = new MyLocationNewOverlay(new GpsMyLocationProvider(this), mMap);
+                    mLocationOverlay.enableMyLocation();
+                    mMap.getOverlays().add(mLocationOverlay);
+                }
                 getDeviceLocation();
             }
         } else {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PERMISSION_REQUEST_CODE);
         }
     }
+
     private void getDeviceLocation() {
-        try {
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                return;
-            }
-            fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
-                if (location != null) {
-                    LatLng currentLatLng = new LatLng(location.getLatitude(), location.getLongitude());
-                    if (mMap != null) {
-                        mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(currentLatLng, 15f));
-                    }
-                } else {
-                    LatLng minsk = new LatLng(53.902284, 27.561831);
-                    if (mMap != null) {
-                        mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(minsk, 12f));
-                    }
+        if (mLocationOverlay != null && mLocationOverlay.getMyLocation() != null) {
+             mMap.getController().animateTo(mLocationOverlay.getMyLocation());
+             mMap.getController().setZoom(15.0);
+        } else {
+             try {
+                if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    return;
                 }
-            });
-        } catch (SecurityException e) {
-            Log.e(TAG, "Security Exception in getDeviceLocation", e);
+                fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
+                    if (location != null) {
+                        GeoPoint currentLatLng = new GeoPoint(location.getLatitude(), location.getLongitude());
+                        if (mMap != null) {
+                            mMap.getController().animateTo(currentLatLng);
+                            mMap.getController().setZoom(15.0);
+                        }
+                    }
+                });
+            } catch (SecurityException e) {
+                Log.e(TAG, "Security Exception", e);
+            }
         }
     }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -537,6 +633,7 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             }
         }
     }
+
     private void setupNavigationDrawer() {
         NavigationView navigationView = findViewById(R.id.nav_view_map);
         navigationView.setCheckedItem(R.id.nav_maps);
@@ -587,9 +684,10 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
         updateNavHeader();
     }
 
-    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_map);
+        if (navigationView == null) return;
+
         View headerView = navigationView.getHeaderView(0);
         TextView tvUsername = headerView.findViewById(R.id.tvUsername);
         TextView tvUserEmail = headerView.findViewById(R.id.tvUserEmail);
@@ -600,7 +698,6 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            // КЭШ
             String cachedName = userDataManager.getFirstName();
             if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
             else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
@@ -609,35 +706,32 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             String cachedPhoto = userDataManager.getProfileImageUrl();
             if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
 
-            // ЗАГРУЗКА ИЗ СЕТИ
-            db.collection("aditional_information_for_user").document(user.getUid()).get()
-                    .addOnSuccessListener(documentSnapshot -> {
-                        if (documentSnapshot.exists()) {
-                            if (documentSnapshot.contains("profileImageUrl")) {
-                                String imageUrl = documentSnapshot.getString("profileImageUrl");
-                                if (!TextUtils.isEmpty(imageUrl)) {
-                                    userDataManager.setProfileImageUrl(imageUrl);
-                                    Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
-                                }
+             db.collection(COLLECTION_USERS).document(user.getUid()).get()
+                    .addOnSuccessListener(snap -> {
+                        if(snap.exists()){
+                            String username = snap.getString("username");
+                            userDataManager.setUsername(username);
+                            if(tvUsername.getText().toString().equals("Пользователь")) tvUsername.setText(username);
+                        }
+                    });
+             db.collection(COLLECTION_INFO).document(user.getUid()).get()
+                    .addOnSuccessListener(infoSnap -> {
+                        if (infoSnap.exists()) {
+                            String photoUrl = infoSnap.getString("profileImageUrl");
+                            if (photoUrl != null && !photoUrl.isEmpty()) {
+                                userDataManager.setProfileImageUrl(photoUrl);
+                                Glide.with(this).load(photoUrl).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
                             }
-                            String fName = documentSnapshot.getString("firstName");
-                            if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
-                                userDataManager.setFirstName(fName);
-                                tvUsername.setText(fName);
+                            String firstName = infoSnap.getString("firstName");
+                            if (firstName != null && !firstName.isEmpty() && !firstName.equals("Nil")) {
+                                userDataManager.setFirstName(firstName);
+                                tvUsername.setText(firstName);
                             }
                         }
                     });
 
-            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(snap -> {
-                if(snap.exists()){
-                    String username = snap.getString("username");
-                    userDataManager.setUsername(username);
-                    if(tvUsername.getText().toString().equals("Пользователь")) tvUsername.setText(username);
-                }
-            });
-
             ivProfilePic.setOnClickListener(v -> {
-                startActivity(new Intent(MapActivity.this, ProfileActivity.class));
+                startActivity(new Intent(this, ProfileActivity.class));
                 drawerLayout.closeDrawer(GravityCompat.START);
             });
         } else {
@@ -650,12 +744,13 @@ public class MapActivity extends BaseActivity implements OnMapReadyCallback,
             });
         }
     }
+
     private void setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.map_root), (v, insets) -> {
-            int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+            int topInset = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).top;
             View searchBar = findViewById(R.id.search_bar_card);
             if(searchBar != null){
-                RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) searchBar.getLayoutParams();
+                android.widget.RelativeLayout.LayoutParams params = (android.widget.RelativeLayout.LayoutParams) searchBar.getLayoutParams();
                 params.topMargin = topInset + (int) (16 * getResources().getDisplayMetrics().density);
                 searchBar.setLayoutParams(params);
             }

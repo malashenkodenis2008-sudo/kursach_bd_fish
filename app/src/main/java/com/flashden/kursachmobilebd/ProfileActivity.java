@@ -215,7 +215,7 @@ public class ProfileActivity extends BaseActivity {
         }
         tvProfileEmail.setText(email != null ? email : "Нет Email");
 
-        // Если в кэше есть "Nil", заменяем на пустоту
+
         String fNameCache = userDataManager.getFirstName();
         if ("Nil".equals(fNameCache)) fNameCache = "";
 
@@ -230,7 +230,7 @@ public class ProfileActivity extends BaseActivity {
         String gender = userDataManager.getGender();
         tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
 
-        // Логика заголовка
+
         if (!TextUtils.isEmpty(fNameCache)) {
             tvProfileName.setText(fNameCache);
         } else if (!TextUtils.isEmpty(userDataManager.getUsername())) {
@@ -454,7 +454,7 @@ public class ProfileActivity extends BaseActivity {
     }
 
     private void logoutUser() {
-        // !!! ОЧИСТКА КЭША ПРИ ВЫХОДЕ !!!
+
         userDataManager.clearData();
         MainActivity.resetVideoBackground();
         mAuth.signOut();

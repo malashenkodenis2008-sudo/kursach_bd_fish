@@ -53,7 +53,7 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
         for (CatchRecord record : catches) {
             String monthYear = sdf.format(record.getDateOfCapture());
-            // Делаем первую букву заглавной
+
             monthYear = monthYear.substring(0, 1).toUpperCase() + monthYear.substring(1);
 
             if (!groupedMap.containsKey(monthYear)) {
@@ -70,7 +70,7 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         notifyDataSetChanged();
     }
 
-    // Метод для получения объекта по позиции (для свайпа)
+
     public Object getItemAt(int position) {
         if (position >= 0 && position < displayList.size()) {
             return displayList.get(position);
@@ -78,7 +78,6 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         return null;
     }
 
-    // Метод для удаления элемента из списка (визуально)
     public void removeItem(int position) {
         if (position >= 0 && position < displayList.size()) {
             displayList.remove(position);
@@ -86,7 +85,7 @@ public class CatchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
     }
 
-    // Проверка, пуст ли список (для отображения Empty State)
+
     public boolean isEmpty() {
         return displayList.isEmpty();
     }

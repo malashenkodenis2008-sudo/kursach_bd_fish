@@ -91,7 +91,7 @@ public class RegisterActivity extends BaseActivity {
         btnRegister.setEnabled(false);
         Toast.makeText(this, "Регистрация...", Toast.LENGTH_SHORT).show();
 
-        // Очищаем старый кэш перед новой регистрацией
+
         UserDataManager.getInstance().clearData();
 
         mAuth.createUserWithEmailAndPassword(email, password)
@@ -135,7 +135,7 @@ public class RegisterActivity extends BaseActivity {
     private void saveUserDataToFirestore(FirebaseUser user, String username, String email) {
         String uid = user.getUid();
 
-        // 1. Сохраняем в коллекцию Users
+
         DocumentReference df = db.collection("Users").document(uid);
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put("username", username);
@@ -143,18 +143,18 @@ public class RegisterActivity extends BaseActivity {
         userInfo.put("password", generateHash());
         df.set(userInfo);
 
-        // 2. Создаем документ городов
+
         Map<String, Object> userCitiesData = new HashMap<>();
         db.collection("user_cities").document(uid).set(userCitiesData);
 
-        // 3. Сохраняем доп. информацию (ИСПРАВЛЕНО: Nil заменен на username)
+
         Map<String, Object> additionalInfoData = new HashMap<>();
         additionalInfoData.put("email", email);
-        // ВАЖНО: Ставим никнейм как имя по умолчанию, чтобы не было "Nil"
-        additionalInfoData.put("firstName", username);
-        additionalInfoData.put("lastName", ""); // Пустая строка лучше, чем "Nil"
 
-        // Сразу сохраняем в кэш, чтобы отобразилось мгновенно
+        additionalInfoData.put("firstName", username);
+        additionalInfoData.put("lastName", "");
+
+
         UserDataManager.getInstance().setUsername(username);
         UserDataManager.getInstance().setFirstName(username);
         UserDataManager.getInstance().setEmail(email);

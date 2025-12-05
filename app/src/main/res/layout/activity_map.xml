@@ -5,28 +5,34 @@
     android:id="@+id/drawer_layout_map"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="false"
     tools:context=".MapActivity">
 
+    <!-- Основной контейнер карты -->
     <RelativeLayout
         android:id="@+id/map_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <fragment
-            android:id="@+id/map_fragment"
-            android:name="com.google.android.gms.maps.SupportMapFragment"
+        <!-- Сама карта OSM -->
+        <org.osmdroid.views.MapView
+            android:id="@+id/map_view"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@android:color/white" />
 
+        <!-- Карточка поиска -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/search_bar_card"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:layout_marginStart="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="40dp"
             android:layout_marginEnd="16dp"
             app:cardCornerRadius="28dp"
-            app:cardElevation="4dp">
+            app:cardElevation="6dp">
 
             <RelativeLayout
                 android:layout_width="match_parent"
@@ -38,7 +44,7 @@
                     android:layout_height="48dp"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Меню"
                     android:src="@drawable/ic_menu"
@@ -51,8 +57,7 @@
                     android:layout_toEndOf="@id/btn_menu_map"
                     android:text="Найдите место"
                     android:textColor="@color/light_text_secondary"
-                    android:textSize="18sp" />
-
+                    android:textSize="16sp" />
 
                 <ImageButton
                     android:id="@+id/btn_marker_list"
@@ -60,17 +65,18 @@
                     android:layout_height="48dp"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Список меток"
                     android:padding="12dp"
-                    android:scaleType="fitCenter"  
-                android:src="@drawable/ic_my_marker_list"
-                app:tint="@color/light_text_secondary" />
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_my_marker_list"
+                    app:tint="@color/light_text_secondary" />
 
             </RelativeLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Кнопки зума -->
         <LinearLayout
             android:id="@+id/zoom_controls_container"
             android:layout_width="wrap_content"
@@ -79,8 +85,9 @@
             android:layout_centerVertical="true"
             android:layout_marginEnd="16dp"
             android:background="@drawable/map_button_background"
-            android:elevation="4dp"
+            android:elevation="6dp"
             android:orientation="vertical">
+
             <ImageButton
                 android:id="@+id/btn_zoom_in"
                 android:layout_width="48dp"
@@ -88,10 +95,12 @@
                 android:background="?attr/selectableItemBackground"
                 android:contentDescription="Приблизить"
                 android:src="@drawable/ic_zoom_in" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="#E0E0E0" />
+
             <ImageButton
                 android:id="@+id/btn_zoom_out"
                 android:layout_width="48dp"
@@ -101,6 +110,7 @@
                 android:src="@drawable/ic_zoom_out" />
         </LinearLayout>
 
+        <!-- Кнопка геолокации -->
         <ImageButton
             android:id="@+id/btn_my_location"
             android:layout_width="48dp"
@@ -111,21 +121,23 @@
             android:layout_marginEnd="16dp"
             android:background="@drawable/map_button_background"
             android:contentDescription="Мое местоположение"
-            android:elevation="4dp"
+            android:elevation="6dp"
             android:src="@drawable/ic_my_location" />
+
     </RelativeLayout>
 
+    <!-- Боковое меню -->
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view_map"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:theme="@style/CustomNavigationView"
         android:background="#212121"
+        android:theme="@style/CustomNavigationView"
         app:headerLayout="@layout/nav_header"
-        app:menu="@menu/nav_menu"
+        app:itemBackground="?attr/selectableItemBackground"
         app:itemIconTint="#B0FFFFFF"
         app:itemTextColor="@android:color/white"
-        app:itemBackground="?attr/selectableItemBackground" />
+        app:menu="@menu/nav_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

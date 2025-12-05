@@ -225,7 +225,7 @@ public class MainActivity extends BaseActivity {
             String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            // КЭШ
+
             String cachedName = userDataManager.getFirstName();
             if (!TextUtils.isEmpty(cachedName) && !"Nil".equals(cachedName)) tvUsername.setText(cachedName);
             else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
@@ -234,7 +234,7 @@ public class MainActivity extends BaseActivity {
             String cachedPhoto = userDataManager.getProfileImageUrl();
             if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfile);
 
-            // ЗАГРУЗКА ИЗ СЕТИ
+
             db.collection("aditional_information_for_user").document(user.getUid()).get()
                     .addOnSuccessListener(snap -> {
                         if (snap.exists()) {
@@ -244,7 +244,7 @@ public class MainActivity extends BaseActivity {
                                 Glide.with(this).load(photo).placeholder(R.drawable.ic_menu_profile).into(ivProfile);
                             }
                             String fName = snap.getString("firstName");
-                            // ФИЛЬТР NIL
+
                             if (!TextUtils.isEmpty(fName) && !fName.equals("Nil")) {
                                 userDataManager.setFirstName(fName);
                                 tvUsername.setText(fName);

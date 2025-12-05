@@ -44,7 +44,7 @@ public class FishDetailActivity extends BaseActivity {
     private ImageView ivFishDetailImage;
     private String fishImageName;
 
-    // Настройки шрифта
+
     private int currentFontSize = 14;
     private float currentLineSpacing = 1.2f;
     private static final float MIN_CONTRAST = 0.20f;

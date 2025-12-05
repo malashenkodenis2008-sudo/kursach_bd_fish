@@ -137,7 +137,7 @@ public class ReelGuideActivity extends BaseActivity {
         });
     }
 
-    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
+
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_reel_guide);
         if (navigationView == null) return;

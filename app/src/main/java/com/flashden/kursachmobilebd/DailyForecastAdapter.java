@@ -36,13 +36,13 @@ public class DailyForecastAdapter extends RecyclerView.Adapter<DailyForecastAdap
         holder.tvMaxTemp.setText(String.format(Locale.getDefault(), "%d°", maxTemp));
         holder.tvMinTemp.setText(String.format(Locale.getDefault(), "%d°", minTemp));
 
-        // --- ИСПРАВЛЕНИЕ: Заменяем "Дымка" на "Туман" ---
+
         String description = day.day.condition.text;
         if (description != null && description.equalsIgnoreCase("Дымка")) {
             description = "Туман";
         }
         holder.tvWeatherDescription.setText(description);
-        // ------------------------------------------------
+
 
         String iconUrl = "https:" + day.day.condition.icon;
         Glide.with(holder.itemView.getContext())

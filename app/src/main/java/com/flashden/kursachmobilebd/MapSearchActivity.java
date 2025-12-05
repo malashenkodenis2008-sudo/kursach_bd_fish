@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.style.CharacterStyle;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,34 +12,30 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-// import androidx.appcompat.app.AppCompatActivity; // Удалено
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.WindowCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.tasks.Task;
-import com.google.android.libraries.places.api.Places;
-import com.google.android.libraries.places.api.model.AutocompletePrediction;
-import com.google.android.libraries.places.api.model.AutocompleteSessionToken;
-import com.google.android.libraries.places.api.model.Place;
-import com.google.android.libraries.places.api.model.TypeFilter;
-import com.google.android.libraries.places.api.net.FetchPlaceRequest;
-import com.google.android.libraries.places.api.net.FetchPlaceResponse;
-import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest;
-import com.google.android.libraries.places.api.net.FindAutocompletePredictionsResponse;
-import com.google.android.libraries.places.api.net.PlacesClient;
+import com.google.gson.annotations.SerializedName;
 
 import java.util.Collections;
 import java.util.List;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+import retrofit2.http.GET;
+import retrofit2.http.Header;
+import retrofit2.http.Query;
+
 public class MapSearchActivity extends BaseActivity {
 
     private static final String TAG = "MapSearchActivity";
-    private PlacesClient placesClient;
-    private AutocompleteSessionToken sessionToken;
+    private NominatimService nominatimService;
     private PlacesAutoCompleteAdapter adapter;
 
     @Override
@@ -49,26 +44,37 @@ public class MapSearchActivity extends BaseActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
+
+        // Делаем иконки статус бара темными, так как фон белый
         View decorView = getWindow().getDecorView();
         decorView.setSystemUiVisibility(decorView.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-
 
         setContentView(R.layout.activity_map_search);
 
         Toolbar toolbar = findViewById(R.id.toolbar_search);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        if (!Places.isInitialized()) {
-            String apiKey = "AIzaSyAOMAJ1qqKN2lj6CdAWeIV16-v7OppHA5s";
-            Places.initialize(getApplicationContext(), apiKey);
-        }
-        placesClient = Places.createClient(this);
-        sessionToken = AutocompleteSessionToken.newInstance();
+        // Настраиваем Retrofit для OSM Nominatim
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl("https://nominatim.openstreetmap.org/")
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+        nominatimService = retrofit.create(NominatimService.class);
 
         RecyclerView recyclerView = findViewById(R.id.recycler_view_places);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new PlacesAutoCompleteAdapter(prediction -> {
-            fetchPlaceDetails(prediction.getPlaceId());
+        adapter = new PlacesAutoCompleteAdapter(place -> {
+            // Возвращаем результат в MapActivity
+            Intent resultIntent = new Intent();
+            // Передаем double[] {lat, lon}
+            try {
+                double[] coords = {Double.parseDouble(place.lat), Double.parseDouble(place.lon)};
+                resultIntent.putExtra("place_coords", coords);
+                setResult(Activity.RESULT_OK, resultIntent);
+                finish();
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Ошибка координат", Toast.LENGTH_SHORT).show();
+            }
         });
         recyclerView.setAdapter(adapter);
 
@@ -77,69 +83,79 @@ public class MapSearchActivity extends BaseActivity {
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
-                return false;
+                performSearch(query);
+                return true;
             }
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                if (newText.length() > 1) {
-                    getAutocompletePredictions(newText);
+                // Чтобы не спамить запросами, ищем только по нажатию Enter
+                return false;
+            }
+        });
+    }
+
+    private void performSearch(String query) {
+        if (query.length() < 2) return;
+
+        // ИСПРАВЛЕНО: Вместо BuildConfig используем getPackageName()
+        String userAgent = getPackageName();
+
+        // "q" - запрос, "format" - json, "addressdetails" - 1, "countrycodes" - "by" (Беларусь), "limit" - 5
+        nominatimService.search(query, "json", 1, "by", 5, userAgent).enqueue(new Callback<List<NominatimPlace>>() {
+            @Override
+            public void onResponse(Call<List<NominatimPlace>> call, Response<List<NominatimPlace>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    adapter.setPlaces(response.body());
                 } else {
-                    adapter.setPredictions(Collections.emptyList());
+                    Toast.makeText(MapSearchActivity.this, "Ничего не найдено", Toast.LENGTH_SHORT).show();
                 }
-                return true;
+            }
+
+            @Override
+            public void onFailure(Call<List<NominatimPlace>> call, Throwable t) {
+                Log.e(TAG, "Ошибка поиска", t);
+                Toast.makeText(MapSearchActivity.this, "Ошибка поиска: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void getAutocompletePredictions(String query) {
-        FindAutocompletePredictionsRequest request = FindAutocompletePredictionsRequest.builder()
-                .setSessionToken(sessionToken)
-                .setCountry("BY")
-                .setTypeFilter(TypeFilter.CITIES)
-                .setQuery(query)
-                .build();
-
-        placesClient.findAutocompletePredictions(request).addOnSuccessListener(response -> {
-            adapter.setPredictions(response.getAutocompletePredictions());
-        }).addOnFailureListener(e -> {
-            Log.e(TAG, "Autocomplete prediction error", e);
-        });
+    // --- Интерфейс API Nominatim ---
+    interface NominatimService {
+        @GET("search")
+        Call<List<NominatimPlace>> search(
+                @Query("q") String query,
+                @Query("format") String format,
+                @Query("addressdetails") int addressDetails,
+                @Query("countrycodes") String countryCodes, // Ограничение по стране (by = Беларусь)
+                @Query("limit") int limit,
+                @Header("User-Agent") String userAgent
+        );
     }
 
-    private void fetchPlaceDetails(String placeId) {
-        List<Place.Field> placeFields = Collections.singletonList(Place.Field.LAT_LNG);
-        FetchPlaceRequest request = FetchPlaceRequest.newInstance(placeId, placeFields);
-
-        placesClient.fetchPlace(request).addOnSuccessListener((response) -> {
-            Place place = response.getPlace();
-            LatLng latLng = place.getLatLng();
-            if (latLng != null) {
-                Intent resultIntent = new Intent();
-                resultIntent.putExtra("place_latlng", latLng);
-                setResult(Activity.RESULT_OK, resultIntent);
-                finish();
-            }
-        }).addOnFailureListener((exception) -> {
-            Log.e(TAG, "Place not found: " + exception.getMessage());
-            Toast.makeText(this, "Не удалось получить координаты места", Toast.LENGTH_SHORT).show();
-        });
+    // --- Модель данных OSM ---
+    static class NominatimPlace {
+        @SerializedName("display_name")
+        String displayName;
+        String lat;
+        String lon;
     }
 
+    // --- Адаптер ---
     static class PlacesAutoCompleteAdapter extends RecyclerView.Adapter<PlacesAutoCompleteAdapter.PredictionViewHolder> {
-        private List<AutocompletePrediction> predictions = Collections.emptyList();
+        private List<NominatimPlace> places = Collections.emptyList();
         private final OnPlaceClickListener listener;
 
         public interface OnPlaceClickListener {
-            void onPlaceClicked(AutocompletePrediction prediction);
+            void onPlaceClicked(NominatimPlace place);
         }
 
         PlacesAutoCompleteAdapter(OnPlaceClickListener listener) {
             this.listener = listener;
         }
 
-        public void setPredictions(List<AutocompletePrediction> predictions) {
-            this.predictions = predictions;
+        public void setPlaces(List<NominatimPlace> places) {
+            this.places = places;
             notifyDataSetChanged();
         }
 
@@ -152,15 +168,26 @@ public class MapSearchActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull PredictionViewHolder holder, int position) {
-            AutocompletePrediction prediction = predictions.get(position);
-            holder.primaryText.setText(prediction.getPrimaryText(null));
-            holder.secondaryText.setText(prediction.getSecondaryText(null));
-            holder.itemView.setOnClickListener(v -> listener.onPlaceClicked(prediction));
+            NominatimPlace place = places.get(position);
+
+            // Nominatim возвращает длинную строку адреса, разбиваем для красоты
+            String fullAddress = place.displayName;
+            String[] parts = fullAddress.split(",", 2);
+
+            holder.primaryText.setText(parts[0].trim()); // Основное название
+
+            if (parts.length > 1) {
+                holder.secondaryText.setText(parts[1].trim()); // Детали адреса
+            } else {
+                holder.secondaryText.setText("");
+            }
+
+            holder.itemView.setOnClickListener(v -> listener.onPlaceClicked(place));
         }
 
         @Override
         public int getItemCount() {
-            return predictions.size();
+            return places.size();
         }
 
         static class PredictionViewHolder extends RecyclerView.ViewHolder {

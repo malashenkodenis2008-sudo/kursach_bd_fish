@@ -7,7 +7,7 @@ import java.util.Date;
 
 public class CatchRecord implements Serializable {
 
-    // Поле для хранения ID документа (нужно для удаления)
+
     private String documentId;
 
     @PropertyName("image_url")
@@ -36,7 +36,7 @@ public class CatchRecord implements Serializable {
 
     public CatchRecord() {}
 
-    // Геттер и сеттер для documentId с аннотацией @Exclude
+
     @Exclude
     public String getDocumentId() {
         return documentId;

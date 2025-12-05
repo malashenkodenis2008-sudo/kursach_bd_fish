@@ -27,19 +27,19 @@ public class BaseActivity extends AppCompatActivity {
 
     @Override
     public void setContentView(int layoutResID) {
-        // Оборачиваем layout активности в FrameLayout, чтобы сверху наложить view ошибки
+
         FrameLayout rootLayout = new FrameLayout(this);
         rootLayout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Надуваем основной контент активности
+
         View activityContent = getLayoutInflater().inflate(layoutResID, rootLayout, false);
         rootLayout.addView(activityContent);
 
-        // Надуваем view "Нет интернета"
+
         noInternetView = getLayoutInflater().inflate(R.layout.view_no_internet, rootLayout, false);
-        noInternetView.setVisibility(View.GONE); // Скрыто по умолчанию
+        noInternetView.setVisibility(View.GONE);
         rootLayout.addView(noInternetView);
 
         super.setContentView(rootLayout);
@@ -49,7 +49,7 @@ public class BaseActivity extends AppCompatActivity {
 
     @Override
     public void setContentView(View view) {
-        // Перегрузка для случаев, когда передается View (например, в SmartCameraActivity может использоваться binding)
+
         FrameLayout rootLayout = new FrameLayout(this);
         rootLayout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -92,7 +92,7 @@ public class BaseActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         registerNetworkCallback();
-        // Принудительная проверка при возврате в приложение
+
         if (!isInternetAvailable()) {
             showNoInternetScreen();
         } else {
@@ -136,7 +136,7 @@ public class BaseActivity extends AppCompatActivity {
         }
     }
 
-    // Вспомогательный метод для мгновенной проверки
+
     private boolean isInternetAvailable() {
         Network activeNetwork = connectivityManager.getActiveNetwork();
         if (activeNetwork == null) return false;

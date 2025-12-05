@@ -80,7 +80,7 @@ public class LoginActivity extends BaseActivity {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
                             if (user.isEmailVerified()) {
-                                // !!! ВАЖНО: Очищаем кэш предыдущего пользователя !!!
+
                                 UserDataManager.getInstance().clearData();
 
                                 Toast.makeText(LoginActivity.this, "Вход выполнен", Toast.LENGTH_SHORT).show();

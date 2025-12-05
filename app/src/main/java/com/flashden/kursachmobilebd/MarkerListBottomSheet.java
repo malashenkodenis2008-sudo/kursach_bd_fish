@@ -9,22 +9,18 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 
 public class MarkerListBottomSheet extends BottomSheetDialogFragment {
@@ -92,38 +88,26 @@ public class MarkerListBottomSheet extends BottomSheetDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
-
+        // ... (Код оформления диалога такой же, как был) ...
         Dialog dialog = getDialog();
         if (dialog != null) {
             Window window = dialog.getWindow();
             View bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-
             if (window != null && bottomSheet != null) {
-
                 WindowCompat.setDecorFitsSystemWindows(window, false);
-
-
                 int backgroundColor = Color.parseColor("#212A3E");
                 window.setStatusBarColor(backgroundColor);
                 window.setNavigationBarColor(backgroundColor);
-
-
                 WindowInsetsControllerCompat insetsController = WindowCompat.getInsetsController(window, bottomSheet);
                 if (insetsController != null) {
                     insetsController.setAppearanceLightStatusBars(false);
                     insetsController.setAppearanceLightNavigationBars(false);
                 }
-
-
                 BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
                 behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
                 behavior.setSkipCollapsed(true);
-
-
                 ViewCompat.setOnApplyWindowInsetsListener(bottomSheet, (v, insets) -> {
-                    int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
-                    int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-                    v.setPadding(0, topInset, 0, bottomInset);
+                    v.setPadding(0, insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).top, 0, insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom);
                     return insets;
                 });
             }

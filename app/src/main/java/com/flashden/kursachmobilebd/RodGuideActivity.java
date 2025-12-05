@@ -45,7 +45,7 @@ public class RodGuideActivity extends BaseActivity {
     private ProgressBar progressBar;
     private NestedScrollView nestedScrollView;
 
-    // ... (переменные для Textviews и ImageViews те же) ...
+
     private TextView tvIntro, tvAction, tvSpinning, tvFlyFishing, tvFeeder, tvMatch,
             tvPole, tvBolognese, tvCasting, tvBoatIce, tvMaterials, tvHandle, tvGuides, tvReelSeat;
     private TextView headerIntro, headerAction, headerSpinning, headerFlyFishing, headerFeeder, headerMatch,
@@ -138,7 +138,7 @@ public class RodGuideActivity extends BaseActivity {
         });
     }
 
-    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
+
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_rod_guide);
         if (navigationView == null) return;
@@ -153,7 +153,7 @@ public class RodGuideActivity extends BaseActivity {
             String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            // КЭШ
+
             String cachedName = userDataManager.getFirstName();
             if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
             else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
@@ -162,7 +162,7 @@ public class RodGuideActivity extends BaseActivity {
             String cachedPhoto = userDataManager.getProfileImageUrl();
             if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
 
-            // ЗАГРУЗКА ИЗ СЕТИ
+
             db.collection("aditional_information_for_user").document(user.getUid()).get()
                     .addOnSuccessListener(documentSnapshot -> {
                         if (documentSnapshot.exists()) {
@@ -200,8 +200,7 @@ public class RodGuideActivity extends BaseActivity {
         }
     }
 
-    // ... (Остальной код RodGuideActivity без изменений) ...
-    // ...
+
     private void initViews() {
         drawerLayout = findViewById(R.id.drawer_layout_rod_guide);
         progressBar = findViewById(R.id.progressBarRodGuide);

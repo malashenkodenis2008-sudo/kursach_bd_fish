@@ -43,22 +43,21 @@ public class SplashActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // --- ИСПРАВЛЕНИЕ ПОЛОС ---
-        // 1. Растягиваем контент под системные бары
+
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
-        // 2. Устанавливаем цвет фона для статус-бара и навигации (такой же, как фон макета #1C263B)
+
         int backgroundColor = Color.parseColor("#1C263B");
         getWindow().setStatusBarColor(backgroundColor);
         getWindow().setNavigationBarColor(backgroundColor);
 
-        // 3. (Опционально) Делаем иконки в статус-баре светлыми (так как фон темный)
+
         WindowInsetsControllerCompat insetsController = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (insetsController != null) {
-            insetsController.setAppearanceLightStatusBars(false); // false = белые иконки
+            insetsController.setAppearanceLightStatusBars(false);
             insetsController.setAppearanceLightNavigationBars(false);
         }
-        // -------------------------
+
 
         setContentView(R.layout.activity_splash);
 

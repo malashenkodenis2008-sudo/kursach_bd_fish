@@ -116,22 +116,21 @@ public class SelectLocationActivity extends BaseActivity implements FishingLocat
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
 
-        // --- ИСПРАВЛЕНИЕ 2: Поднимаем кнопку выше ---
+
         View root = findViewById(R.id.locations_root);
-        View btnAddCity = findViewById(R.id.btnAddCity); // Находим кнопку
+        View btnAddCity = findViewById(R.id.btnAddCity);
 
         if (root != null) {
             ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
                 int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
                 int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
 
-                // Отступ для Toolbar
+
                 findViewById(R.id.appBarLayout).setPadding(0, topInset, 0, 0);
 
-                // Отступ для списка, чтобы он не перекрывался кнопкой
                 rvUserCities.setPadding(0, 0, 0, bottomInset + 200);
 
-                // ПОДНИМАЕМ КНОПКУ: берем её отступы и добавляем нижний системный отступ + 32dp
+
                 ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) btnAddCity.getLayoutParams();
                 params.bottomMargin = bottomInset + 32;
                 btnAddCity.setLayoutParams(params);
@@ -147,7 +146,7 @@ public class SelectLocationActivity extends BaseActivity implements FishingLocat
         initApi();
 
         rvUserCities = findViewById(R.id.rvUserCities);
-        // Обработчик кнопки добавления города (той, что внизу)
+
         btnAddCity.setOnClickListener(v -> showAddCityDialog());
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
@@ -267,12 +266,12 @@ public class SelectLocationActivity extends BaseActivity implements FishingLocat
 
         Toast.makeText(this, "Определение местоположения...", Toast.LENGTH_SHORT).show();
 
-        // 1. Сначала пробуем получить последнее известное местоположение
+
         fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
             if (location != null) {
                 decodeLocation(location);
             } else {
-                // --- ИСПРАВЛЕНИЕ 1: Если LastLocation == null, запрашиваем свежее ---
+
                 CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
                 fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellationTokenSource.getToken())
                         .addOnSuccessListener(this, freshLocation -> {
@@ -289,7 +288,7 @@ public class SelectLocationActivity extends BaseActivity implements FishingLocat
         });
     }
 
-    // Вспомогательный метод для геокодирования
+
     private void decodeLocation(Location location) {
         try {
             Geocoder geocoder = new Geocoder(SelectLocationActivity.this, new Locale("ru"));

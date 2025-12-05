@@ -46,19 +46,19 @@ public class FishIdentifier {
         }
 
         try {
-            // 1. Подготовка картинки (Только ресайз, без нормализации, т.к. она внутри модели)
+
             TensorImage inputImageBuffer = loadImage(bitmap);
 
-            // 2. Буфер для результата
+
             TensorBuffer outputProbabilityBuffer = TensorBuffer.createFixedSize(
                     new int[]{1, labels.size()},
                     DataType.FLOAT32
             );
 
-            // 3. Запуск
+
             tflite.run(inputImageBuffer.getBuffer(), outputProbabilityBuffer.getBuffer().rewind());
 
-            // 4. Поиск лучшего результата
+
             float[] probabilities = outputProbabilityBuffer.getFloatArray();
             int maxIndex = -1;
             float maxScore = 0.0f;
@@ -74,22 +74,20 @@ public class FishIdentifier {
 
             String resultLabel = labels.get(maxIndex);
 
-            // Логируем для проверки (видно только программисту)
+
             Log.d(TAG, "Распознано: " + resultLabel + " с точностью: " + maxScore);
 
-            // === ЖЕСТКАЯ ЛОГИКА ===
 
-            // 1. Если точность низкая (меньше 60%)
             if (maxScore < CONFIDENCE_THRESHOLD) {
                 return "Не удалось определить, повторите попытку";
             }
 
-            // 2. Если это класс "не рыба" (сравнение без учета регистра)
+
             if (resultLabel.trim().equalsIgnoreCase(NEGATIVE_CLASS)) {
                 return "Объект не является рыбой";
             }
 
-            // 3. Если всё ок - просто возвращаем название
+
             return resultLabel;
 
         } catch (Exception e) {

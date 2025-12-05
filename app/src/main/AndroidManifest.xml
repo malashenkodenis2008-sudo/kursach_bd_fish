@@ -31,9 +31,7 @@
         android:theme="@style/Theme.KursachMobileBD"
         tools:targetApi="31">
 
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyAOMAJ1qqKN2lj6CdAWeIV16-v7OppHA5s" />
+
 
         <activity
             android:name=".SplashActivity"

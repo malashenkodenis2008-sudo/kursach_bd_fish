@@ -31,7 +31,7 @@ public class UserDataManager {
         }
     }
 
-    // --- GETTERS (читаем из памяти) ---
+
     public String getUsername() { return prefs.getString(KEY_USERNAME, ""); }
     public String getFirstName() { return prefs.getString(KEY_FIRST_NAME, ""); }
     public String getLastName() { return prefs.getString(KEY_LAST_NAME, ""); }
@@ -40,7 +40,7 @@ public class UserDataManager {
     public String getEmail() { return prefs.getString(KEY_EMAIL, ""); }
     public String getProfileImageUrl() { return prefs.getString(KEY_PROFILE_IMAGE_URL, ""); }
 
-    // --- SETTERS (сохраняем в память) ---
+
     public void setUsername(String value) { prefs.edit().putString(KEY_USERNAME, value).apply(); }
     public void setFirstName(String value) { prefs.edit().putString(KEY_FIRST_NAME, value).apply(); }
     public void setLastName(String value) { prefs.edit().putString(KEY_LAST_NAME, value).apply(); }

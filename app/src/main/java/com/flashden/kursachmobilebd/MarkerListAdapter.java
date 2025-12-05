@@ -69,8 +69,8 @@ public class MarkerListAdapter extends RecyclerView.Adapter<MarkerListAdapter.Ma
 
         void bind(final CustomMarkerData data, Location currentLocation, final OnMarkerFindClickListener listener) {
             tvTitle.setText(data.getTitle());
-            tvLat.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().latitude));
-            tvLng.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().longitude));
+            tvLat.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().getLatitude()));
+            tvLng.setText(String.format(Locale.getDefault(), "%.6f", data.getPosition().getLongitude()));
 
             if (data.getCreationDate() != null) {
                 SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yy - HH:mm", Locale.getDefault());
@@ -89,7 +89,7 @@ public class MarkerListAdapter extends RecyclerView.Adapter<MarkerListAdapter.Ma
             if (currentLocation != null) {
                 float[] results = new float[1];
                 Location.distanceBetween(currentLocation.getLatitude(), currentLocation.getLongitude(),
-                        data.getPosition().latitude, data.getPosition().longitude, results);
+                        data.getPosition().getLatitude(), data.getPosition().getLongitude(), results);
                 float distanceInMeters = results[0];
 
                 if (distanceInMeters > 1000) {

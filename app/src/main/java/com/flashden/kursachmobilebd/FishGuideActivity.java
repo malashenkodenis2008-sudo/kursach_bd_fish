@@ -160,7 +160,7 @@ public class FishGuideActivity extends BaseActivity {
         });
     }
 
-    // --- ИСПРАВЛЕННЫЙ МЕТОД ---
+
     private void updateNavHeader() {
         NavigationView navigationView = findViewById(R.id.nav_view_fish_guide);
         if (navigationView == null) return;
@@ -175,7 +175,7 @@ public class FishGuideActivity extends BaseActivity {
             String email = user.getEmail();
             tvUserEmail.setText(email);
 
-            // КЭШ
+
             String cachedName = userDataManager.getFirstName();
             if (!TextUtils.isEmpty(cachedName)) tvUsername.setText(cachedName);
             else if (!TextUtils.isEmpty(userDataManager.getUsername())) tvUsername.setText(userDataManager.getUsername());
@@ -184,7 +184,7 @@ public class FishGuideActivity extends BaseActivity {
             String cachedPhoto = userDataManager.getProfileImageUrl();
             if (!TextUtils.isEmpty(cachedPhoto)) Glide.with(this).load(cachedPhoto).placeholder(R.drawable.ic_menu_profile).into(ivProfilePic);
 
-            // ЗАГРУЗКА ИЗ СЕТИ
+
             db.collection("aditional_information_for_user").document(user.getUid()).get()
                     .addOnSuccessListener(documentSnapshot -> {
                         if (documentSnapshot.exists()) {
