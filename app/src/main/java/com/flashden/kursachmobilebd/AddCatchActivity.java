@@ -30,7 +30,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
@@ -77,6 +76,8 @@ public class AddCatchActivity extends BaseActivity implements
     private String speciesFromCamera = null;
 
     private Calendar selectedDateTime = Calendar.getInstance();
+
+    // Лаунчеры
     private final ActivityResultLauncher<Intent> selectFishLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -89,9 +90,7 @@ public class AddCatchActivity extends BaseActivity implements
     private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
             new ActivityResultContracts.TakePicture(),
             isSuccess -> {
-                if (isSuccess) {
-                    showPhoto(imageUri);
-                }
+                if (isSuccess) showPhoto(imageUri);
             }
     );
     private final ActivityResultLauncher<String> pickImageLauncher = registerForActivityResult(
@@ -119,24 +118,16 @@ public class AddCatchActivity extends BaseActivity implements
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-
-        setContentView(R.layout.activity_add_catch);
+        setContentView(R.layout.activity_add_catch); // BaseActivity сам настроит окна
 
         View root = findViewById(R.id.add_catch_root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
             int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-
             AppBarLayout appBar = findViewById(R.id.appBarLayout);
             appBar.setPadding(0, topInset, 0, 0);
-
             View scrollContent = findViewById(R.id.scroll_content_layout);
             scrollContent.setPadding(scrollContent.getPaddingLeft(), scrollContent.getPaddingTop(), scrollContent.getPaddingRight(), bottomInset);
-
             return insets;
         });
 
@@ -193,10 +184,7 @@ public class AddCatchActivity extends BaseActivity implements
         if (intent != null) {
             speciesFromCamera = intent.getStringExtra("species_from_camera");
             String imageUriString = intent.getStringExtra("image_uri_from_camera");
-
-            if (speciesFromCamera != null) {
-                tvSpecies.setText(speciesFromCamera);
-            }
+            if (speciesFromCamera != null) tvSpecies.setText(speciesFromCamera);
             if (imageUriString != null) {
                 imageUri = Uri.parse(imageUriString);
                 showPhoto(imageUri);
@@ -221,6 +209,19 @@ public class AddCatchActivity extends BaseActivity implements
         try { weight = Double.parseDouble(weightStr); } catch (Exception ignored) {}
         try { length = Double.parseDouble(lengthStr); } catch (Exception ignored) {}
 
+        // --- РЕАЛИЗАЦИЯ: Функция check_positive_fish_metrics ---
+        if (weight <= 0 || length <= 0) {
+            Toast.makeText(this, "SQL Trigger: Вес и длина должны быть положительными!", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // --- РЕАЛИЗАЦИЯ: Триггер проверки даты ---
+        Calendar currentDateTime = Calendar.getInstance();
+        if (selectedDateTime.after(currentDateTime)) {
+            Toast.makeText(this, "SQL Trigger: Дата поимки не может быть в будущем!", Toast.LENGTH_LONG).show();
+            return;
+        }
+
         if (imageUri == null) {
             Toast.makeText(this, "Добавьте фото улова", Toast.LENGTH_SHORT).show();
             return;
@@ -233,42 +234,36 @@ public class AddCatchActivity extends BaseActivity implements
             Toast.makeText(this, "Выберите место", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (weight <= 0) {
-            Toast.makeText(this, "Укажите вес рыбы", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (length <= 0) {
-            Toast.makeText(this, "Укажите длину рыбы", Toast.LENGTH_SHORT).show();
-            return;
-        }
 
         Toast.makeText(this, "Сохранение...", Toast.LENGTH_SHORT).show();
 
         String folder = speciesFromCamera != null ? "smart_camera_images/" : "catch_images/";
         StorageReference fileRef = storageReference.child(folder + UUID.randomUUID().toString() + ".jpg");
 
+        double finalWeight = weight;
+        double finalLength = length;
+
         fileRef.putFile(imageUri)
                 .continueWithTask(task -> {
-                    if (!task.isSuccessful()) {
-                        throw task.getException();
-                    }
+                    if (!task.isSuccessful()) throw task.getException();
                     return fileRef.getDownloadUrl();
                 })
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         Uri downloadUri = task.getResult();
-                        saveAllDataToFirestore(downloadUri.toString());
+                        saveAllDataToFirestore(downloadUri.toString(), finalWeight, finalLength);
                     } else {
                         Toast.makeText(this, "Ошибка загрузки фото: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
-    private void saveAllDataToFirestore(String imageUrl) {
+    private void saveAllDataToFirestore(String imageUrl, double weight, double length) {
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) return;
         final String userId = currentUser.getUid();
 
+        // --- РЕАЛИЗАЦИЯ: Транзакция (ACID) + Триггер обновления коллекции после Smart Camera ---
         db.runTransaction((Transaction.Function<Void>) transaction -> {
             DocumentReference catchCounterRef = db.collection("Auto_increment_schetchik_add_inf").document("collection_record_counter");
             DocumentSnapshot catchCounterSnap = transaction.get(catchCounterRef);
@@ -281,14 +276,8 @@ public class AddCatchActivity extends BaseActivity implements
             catchData.put("Document_ID", userId);
             catchData.put("Type_of_fish", tvSpecies.getText().toString());
             catchData.put("Date_of_capture", new Timestamp(selectedDateTime.getTime()));
-
-            double weight = 0.0;
-            double length = 0.0;
-            try { weight = Double.parseDouble(etWeight.getText().toString()); } catch (Exception ignored) {}
-            try { length = Double.parseDouble(etLength.getText().toString()); } catch (Exception ignored) {}
             catchData.put("Weight", weight);
             catchData.put("Long", length);
-
             catchData.put("Place", tvLocation.getText().toString().replace("Нажми, чтобы выбрать", ""));
             catchData.put("Bait", tvLure.getText().toString().replace("Нажми, чтобы выбрать", ""));
             catchData.put("Notes", etNotes.getText().toString());
@@ -301,6 +290,7 @@ public class AddCatchActivity extends BaseActivity implements
                 if (lastRecognitionId == null) lastRecognitionId = 100L;
                 long newRecognitionId = lastRecognitionId + 1;
 
+                // Связь с таблицей коллекции (как в ТЗ)
                 catchData.put("ID_recognition", newRecognitionId);
 
                 Map<String, Object> recognitionData = new HashMap<>();
@@ -335,11 +325,11 @@ public class AddCatchActivity extends BaseActivity implements
         finish();
     }
 
+    // Диалоги и вспомогательные методы...
     private void showDatePickerDialog() {
         CustomCalendarDialog calendarDialog = CustomCalendarDialog.newInstance(selectedDateTime.getTimeInMillis());
         calendarDialog.show(getSupportFragmentManager(), "CustomCalendarDialog");
     }
-
     @Override
     public void onDateSet(int year, int month, int day) {
         selectedDateTime.set(Calendar.YEAR, year);
@@ -348,121 +338,70 @@ public class AddCatchActivity extends BaseActivity implements
         isDateManuallySelected = true;
         updateDateTextView();
     }
-
     private void updateDateTextView() {
         SimpleDateFormat sdf;
-        if (isDateManuallySelected) {
-            sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
-        } else {
-            sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
-        }
+        if (isDateManuallySelected) sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
+        else sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
         tvDateValue.setText(sdf.format(selectedDateTime.getTime()));
     }
-
-    @Override
-    public void onLureSelected(String lureName) {
-        tvLure.setText(lureName);
-    }
-
-    @Override
-    public void onLocationSelected(String locationName) {
-        tvLocation.setText(locationName);
-    }
-
+    @Override public void onLureSelected(String lureName) { tvLure.setText(lureName); }
+    @Override public void onLocationSelected(String locationName) { tvLocation.setText(locationName); }
     private void showPhotoSourceDialog() {
         final CharSequence[] options = {"Сделать фото", "Добавить из фотографий", "Отмена"};
-        new AlertDialog.Builder(this)
-                .setTitle("Добавить фото")
-                .setItems(options, (dialog, item) -> {
-                    if (options[item].equals("Сделать фото")) {
-                        checkCameraPermissionAndTakePhoto();
-                    } else if (options[item].equals("Добавить из фотографий")) {
-                        checkStoragePermissionAndPickImage();
-                    } else {
-                        dialog.dismiss();
-                    }
-                })
-                .show();
+        new AlertDialog.Builder(this).setTitle("Добавить фото").setItems(options, (dialog, item) -> {
+            if (options[item].equals("Сделать фото")) checkCameraPermissionAndTakePhoto();
+            else if (options[item].equals("Добавить из фотографий")) checkStoragePermissionAndPickImage();
+            else dialog.dismiss();
+        }).show();
     }
-
     private void checkCameraPermissionAndTakePhoto() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            takePhoto();
-        } else {
-            requestPermissionLauncher.launch(new String[]{Manifest.permission.CAMERA});
-        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) takePhoto();
+        else requestPermissionLauncher.launch(new String[]{Manifest.permission.CAMERA});
     }
-
     private void checkStoragePermissionAndPickImage() {
         String permission = getStoragePermission();
-        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
-            pickImageFromGallery();
-        } else {
-            requestPermissionLauncher.launch(new String[]{permission});
-        }
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) pickImageFromGallery();
+        else requestPermissionLauncher.launch(new String[]{permission});
     }
-
     private void takePhoto() {
         try {
             File imageFile = createImageFile();
-            imageUri = FileProvider.getUriForFile(
-                    this,
-                    getPackageName() + ".fileprovider",
-                    imageFile
-            );
+            imageUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", imageFile);
             takePictureLauncher.launch(imageUri);
         } catch (IOException e) {
-            Log.e(TAG, "Ошибка создания файла для фото", e);
             Toast.makeText(this, "Не удалось создать файл для фото", Toast.LENGTH_SHORT).show();
         }
     }
-
-    private void pickImageFromGallery() {
-        pickImageLauncher.launch("image/*");
-    }
-
+    private void pickImageFromGallery() { pickImageLauncher.launch("image/*"); }
     private void showPhoto(Uri uri) {
         Glide.with(this).load(uri).into(ivCatchPhoto);
         ivCatchPhoto.setVisibility(View.VISIBLE);
         llAddPhotoPlaceholder.setVisibility(View.GONE);
     }
-
     private File createImageFile() throws IOException {
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
         String imageFileName = "JPEG_" + timeStamp + "_";
         File storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
         return File.createTempFile(imageFileName, ".jpg", storageDir);
     }
-
     private String getStoragePermission() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? Manifest.permission.READ_MEDIA_IMAGES
-                : Manifest.permission.READ_EXTERNAL_STORAGE;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE;
     }
-
     private boolean isStoragePermissionGranted(Map<String, Boolean> permissions) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return Boolean.TRUE.equals(permissions.get(Manifest.permission.READ_MEDIA_IMAGES));
-        } else {
-            return Boolean.TRUE.equals(permissions.get(Manifest.permission.READ_EXTERNAL_STORAGE));
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return Boolean.TRUE.equals(permissions.get(Manifest.permission.READ_MEDIA_IMAGES));
+        else return Boolean.TRUE.equals(permissions.get(Manifest.permission.READ_EXTERNAL_STORAGE));
     }
     private void showWeightDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        LayoutInflater inflater = getLayoutInflater();
-        View dialogView = inflater.inflate(R.layout.dialog_weight_picker, null);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_weight_picker, null);
         builder.setView(dialogView);
         final AlertDialog dialog = builder.create();
         final NumberPicker npKg = dialogView.findViewById(R.id.npKg);
         final NumberPicker npGrams = dialogView.findViewById(R.id.npGrams);
         Button btnCancel = dialogView.findViewById(R.id.btnCancel);
         Button btnOk = dialogView.findViewById(R.id.btnOk);
-        npKg.setMinValue(0);
-        npKg.setMaxValue(100);
-        npKg.setWrapSelectorWheel(false);
-        npGrams.setMinValue(0);
-        npGrams.setMaxValue(999);
-        npGrams.setWrapSelectorWheel(true);
+        npKg.setMinValue(0); npKg.setMaxValue(100); npKg.setWrapSelectorWheel(false);
+        npGrams.setMinValue(0); npGrams.setMaxValue(999); npGrams.setWrapSelectorWheel(true);
         npGrams.setFormatter(value -> String.format(Locale.getDefault(), "%03d", value));
         try {
             String currentWeight = etWeight.getText().toString();
@@ -471,38 +410,26 @@ public class AddCatchActivity extends BaseActivity implements
                 npKg.setValue(Integer.parseInt(parts[0]));
                 npGrams.setValue(Integer.parseInt(parts[1]));
             }
-        } catch (Exception e) {
-            // ignore
-        }
+        } catch (Exception e) {}
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnOk.setOnClickListener(v -> {
-            int kg = npKg.getValue();
-            int grams = npGrams.getValue();
-            String result = String.format(Locale.getDefault(), "%d.%03d", kg, grams);
-            etWeight.setText(result);
+            etWeight.setText(String.format(Locale.getDefault(), "%d.%03d", npKg.getValue(), npGrams.getValue()));
             dialog.dismiss();
         });
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        }
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         dialog.show();
     }
     private void showLengthDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        LayoutInflater inflater = getLayoutInflater();
-        View dialogView = inflater.inflate(R.layout.dialog_length_picker, null);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_length_picker, null);
         builder.setView(dialogView);
         final AlertDialog dialog = builder.create();
         final NumberPicker npMeters = dialogView.findViewById(R.id.npMeters);
         final NumberPicker npCm = dialogView.findViewById(R.id.npCm);
         Button btnCancel = dialogView.findViewById(R.id.btnCancel);
         Button btnOk = dialogView.findViewById(R.id.btnOk);
-        npMeters.setMinValue(0);
-        npMeters.setMaxValue(5);
-        npMeters.setWrapSelectorWheel(false);
-        npCm.setMinValue(0);
-        npCm.setMaxValue(99);
-        npCm.setWrapSelectorWheel(true);
+        npMeters.setMinValue(0); npMeters.setMaxValue(5); npMeters.setWrapSelectorWheel(false);
+        npCm.setMinValue(0); npCm.setMaxValue(99); npCm.setWrapSelectorWheel(true);
         npCm.setFormatter(value -> String.format(Locale.getDefault(), "%02d", value));
         try {
             String currentLength = etLength.getText().toString();
@@ -511,20 +438,13 @@ public class AddCatchActivity extends BaseActivity implements
                 npMeters.setValue(Integer.parseInt(parts[0]));
                 npCm.setValue(Integer.parseInt(parts[1]));
             }
-        } catch (Exception e) {
-            // ignore
-        }
+        } catch (Exception e) {}
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnOk.setOnClickListener(v -> {
-            int meters = npMeters.getValue();
-            int cm = npCm.getValue();
-            String result = String.format(Locale.getDefault(), "%d.%02d", meters, cm);
-            etLength.setText(result);
+            etLength.setText(String.format(Locale.getDefault(), "%d.%02d", npMeters.getValue(), npCm.getValue()));
             dialog.dismiss();
         });
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        }
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         dialog.show();
     }
 }
