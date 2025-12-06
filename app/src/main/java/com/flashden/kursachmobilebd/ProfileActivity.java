@@ -29,12 +29,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -51,6 +50,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.WriteBatch;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -59,7 +60,7 @@ import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ProfileActivity extends BaseActivity {
+public class ProfileActivity extends AppCompatActivity {
 
     private static final String PROFILE_COLLECTION = "aditional_information_for_user";
     private static final String COUNTERS_COLLECTION = "Auto_increment_schetchik_add_inf";
@@ -67,6 +68,7 @@ public class ProfileActivity extends BaseActivity {
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
+    private StorageReference storageReference;
     private UserDataManager userDataManager;
 
     private ImageView ivProfileImage;
@@ -77,6 +79,7 @@ public class ProfileActivity extends BaseActivity {
     private boolean isEditMode = false;
     private MenuItem editMenuItem;
 
+    // Лаунчер для обрезки фото
     private final ActivityResultLauncher<CropImageContractOptions> cropImageLauncher =
             registerForActivityResult(new CropImageContract(), result -> {
                 if (result.isSuccessful()) {
@@ -87,10 +90,7 @@ public class ProfileActivity extends BaseActivity {
                 } else {
                     Exception error = result.getError();
                     if (error != null) {
-                        // Игнорируем ошибку отмены пользователем
-                        if (error.getMessage() != null && !error.getMessage().contains("cancelled")) {
-                            Toast.makeText(this, "Ошибка: " + error.getMessage(), Toast.LENGTH_SHORT).show();
-                        }
+                        Toast.makeText(this, "Ошибка: " + error.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 }
             });
@@ -101,22 +101,12 @@ public class ProfileActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // Настройка прозрачности системных баров
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-
-        WindowInsetsControllerCompat windowInsetsController =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (windowInsetsController != null) {
-            windowInsetsController.setAppearanceLightStatusBars(false); // Белые иконки
-            windowInsetsController.setAppearanceLightNavigationBars(false);
-        }
-
         setContentView(R.layout.activity_profile);
 
+        // Инициализация UserDataManager
         userDataManager = UserDataManager.getInstance();
+        userDataManager.init(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -125,6 +115,7 @@ public class ProfileActivity extends BaseActivity {
             getSupportActionBar().setTitle("");
         }
 
+        // Красим иконку "Назад" в белый
         Drawable navIcon = toolbar.getNavigationIcon();
         if (navIcon != null) {
             DrawableCompat.setTint(navIcon, Color.WHITE);
@@ -133,7 +124,9 @@ public class ProfileActivity extends BaseActivity {
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
+        storageReference = FirebaseStorage.getInstance().getReference();
 
+        // Инициализация View
         ivProfileImage = findViewById(R.id.ivProfileImage);
         tvProfileName = findViewById(R.id.tvProfileName);
         tvProfileEmail = findViewById(R.id.tvProfileEmail);
@@ -147,7 +140,183 @@ public class ProfileActivity extends BaseActivity {
         setFieldsEditable(false);
     }
 
-    // === ИСПРАВЛЕННЫЙ МЕТОД ОТКРЫТИЯ ГАЛЕРЕИ (БЕЗ statusBarColor) ===
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadUserData();
+        if (MainActivity.videoBackground != null && !MainActivity.videoBackground.isPlaying()) {
+            MainActivity.videoBackground.start();
+        }
+    }
+
+    private void loadUserData() {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            loadProfileImage();
+            displayUserData();
+        }
+    }
+
+    private void loadProfileImage() {
+        String cachedUrl = userDataManager.getProfileImageUrl();
+
+        if (!TextUtils.isEmpty(cachedUrl)) {
+            Glide.with(this)
+                    .load(cachedUrl)
+                    .placeholder(R.drawable.ic_menu_profile)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(ivProfileImage);
+        } else {
+            ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
+        }
+
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        db.collection(PROFILE_COLLECTION).document(user.getUid()).get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
+                        String imageUrl = documentSnapshot.getString("profileImageUrl");
+
+                        userDataManager.setProfileImageUrl(imageUrl);
+
+                        if (imageUrl != null && !imageUrl.isEmpty()) {
+                            Glide.with(this)
+                                    .load(imageUrl)
+                                    .placeholder(R.drawable.ic_menu_profile)
+                                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                                    .into(ivProfileImage);
+                        }
+                    }
+                });
+    }
+
+    private void displayUserData() {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            String email = user.getEmail();
+            tvProfileEmail.setText(email != null ? email : "Нет Email");
+            userDataManager.setEmail(email);
+        }
+
+        etProfileUsername.setText(userDataManager.getUsername());
+        etProfileFirstName.setText(userDataManager.getFirstName());
+        etProfileLastName.setText(userDataManager.getLastName());
+        etProfileAge.setText(userDataManager.getAge());
+
+        String gender = userDataManager.getGender();
+        tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
+
+        String fName = userDataManager.getFirstName();
+        String uName = userDataManager.getUsername();
+
+        if (!TextUtils.isEmpty(fName) && !"Nil".equals(fName)) {
+            tvProfileName.setText(fName);
+        } else if (!TextUtils.isEmpty(uName)) {
+            tvProfileName.setText(uName);
+        } else {
+            tvProfileName.setText("Пользователь");
+        }
+
+        if (user != null) {
+            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
+                if (userDoc.exists()) {
+                    String fetchedUsername = userDoc.getString("username");
+                    userDataManager.setUsername(fetchedUsername);
+                    etProfileUsername.setText(fetchedUsername);
+
+                    if (tvProfileName.getText().toString().equals("Пользователь") && !TextUtils.isEmpty(fetchedUsername)) {
+                        tvProfileName.setText(fetchedUsername);
+                    }
+                }
+
+                db.collection(PROFILE_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
+                    if (additionalInfoDoc.exists()) {
+                        String fNameDb = additionalInfoDoc.getString("firstName");
+                        if ("Nil".equals(fNameDb)) fNameDb = "";
+
+                        String lNameDb = additionalInfoDoc.getString("lastName");
+                        if ("Nil".equals(lNameDb)) lNameDb = "";
+
+                        String ageDb = additionalInfoDoc.getString("age");
+                        String genderDb = additionalInfoDoc.getString("gender");
+
+                        userDataManager.setFirstName(fNameDb);
+                        userDataManager.setLastName(lNameDb);
+                        userDataManager.setAge(ageDb);
+                        userDataManager.setGender(genderDb);
+
+                        etProfileFirstName.setText(fNameDb);
+                        etProfileLastName.setText(lNameDb);
+                        etProfileAge.setText(ageDb);
+                        tvProfileGender.setText(TextUtils.isEmpty(genderDb) ? "Не указано" : genderDb);
+
+                        if (!TextUtils.isEmpty(fNameDb)) {
+                            tvProfileName.setText(fNameDb);
+                        }
+                    }
+                });
+            });
+        }
+    }
+
+    private void saveProfileChanges() {
+        final FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        final String newUsername = etProfileUsername.getText().toString().trim();
+        final String firstName = etProfileFirstName.getText().toString().trim();
+        final String lastName = etProfileLastName.getText().toString().trim();
+        final String age = etProfileAge.getText().toString().trim();
+        String gender = tvProfileGender.getText().toString().trim();
+        if (gender.equals("Не указано")) gender = "";
+        final String finalGender = gender;
+
+        if (!TextUtils.isEmpty(newUsername)) {
+            db.collection("Users").document(user.getUid()).update("username", newUsername);
+        }
+
+        final DocumentReference profileDocRef = db.collection(PROFILE_COLLECTION).document(user.getUid());
+        final DocumentReference counterDocRef = db.collection(COUNTERS_COLLECTION).document(PROFILE_COUNTER_DOC);
+
+        db.runTransaction((Transaction.Function<Void>) transaction -> {
+            DocumentSnapshot counterSnap = transaction.get(counterDocRef);
+            DocumentSnapshot profileSnap = transaction.get(profileDocRef);
+
+            Map<String, Object> additionalInfo = new HashMap<>();
+            additionalInfo.put("firstName", firstName);
+            additionalInfo.put("lastName", lastName);
+            additionalInfo.put("age", age);
+            additionalInfo.put("gender", finalGender);
+            additionalInfo.put("email", user.getEmail());
+
+            if (!profileSnap.contains("profile_id")) {
+                Long lastId = counterSnap.getLong("last_id");
+                if (lastId == null) {
+                    throw new FirebaseFirestoreException("Счетчик не найден!", FirebaseFirestoreException.Code.ABORTED);
+                }
+                long newProfileId = lastId + 1;
+                additionalInfo.put("profile_id", newProfileId);
+                transaction.update(counterDocRef, "last_id", newProfileId);
+            }
+
+            transaction.set(profileDocRef, additionalInfo, SetOptions.merge());
+            return null;
+        }).addOnSuccessListener(aVoid -> {
+            userDataManager.setUsername(newUsername);
+            userDataManager.setFirstName(firstName);
+            userDataManager.setLastName(lastName);
+            userDataManager.setAge(age);
+            userDataManager.setGender(finalGender);
+
+            displayUserData();
+            Toast.makeText(ProfileActivity.this, "Сохранено", Toast.LENGTH_SHORT).show();
+        }).addOnFailureListener(e -> {
+            Toast.makeText(ProfileActivity.this, "Ошибка сохранения", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    // --- Настройка редактора ---
     private void openGallery() {
         CropImageOptions options = new CropImageOptions();
         options.guidelines = CropImageView.Guidelines.ON;
@@ -157,16 +326,22 @@ public class ProfileActivity extends BaseActivity {
         options.fixAspectRatio = true;
         options.activityTitle = "Редактирование";
 
-        // Цвет фона (Темно-серый #2E3341)
-        int darkGray = Color.rgb(46, 51, 65);
-        options.backgroundColor = darkGray;
-        options.toolbarColor = darkGray; // Библиотека возьмет цвет статус-бара отсюда
+        // === ИСПРАВЛЕНИЕ: Цвета интерфейса ===
 
-        // Белые иконки и текст
-        options.activityMenuIconColor = Color.WHITE;
-        options.toolbarTitleColor = Color.WHITE;
-        options.toolbarBackButtonColor = Color.WHITE;
-        options.activityMenuTextColor = Color.WHITE;
+        // 1. Фон делаем темным
+        options.backgroundColor = Color.parseColor("#2E3341");
+
+        // 2. Тулбар (верхняя полоса) делаем белым
+        options.toolbarColor = Color.WHITE;
+        options.toolbarTitleColor = Color.BLACK;       // Заголовок черный
+        options.toolbarBackButtonColor = Color.BLACK;  // Стрелка назад черная
+
+        // 3. Текст и иконки меню (например, "Отразить") делаем ЧЕРНЫМИ
+        options.activityMenuTextColor = Color.BLACK;
+        options.activityMenuIconColor = Color.BLACK;
+
+        // (Строка с statusBarColor УДАЛЕНА, так как её нет в вашей версии библиотеки)
+        // Библиотека должна автоматически подхватить цвет тулбара для статус-бара.
 
         CropImageContractOptions contractOptions = new CropImageContractOptions(null, options);
         cropImageLauncher.launch(contractOptions);
@@ -210,175 +385,11 @@ public class ProfileActivity extends BaseActivity {
                 .addOnSuccessListener(aVoid -> {
                     userDataManager.setProfileImageUrl(url);
                     Toast.makeText(ProfileActivity.this, "Фото профиля обновлено", Toast.LENGTH_SHORT).show();
-                    Glide.with(ProfileActivity.this).load(url).diskCacheStrategy(DiskCacheStrategy.ALL).into(ivProfileImage);
+                    Glide.with(ProfileActivity.this)
+                            .load(url)
+                            .diskCacheStrategy(DiskCacheStrategy.ALL)
+                            .into(ivProfileImage);
                 });
-    }
-
-    private void loadProfileImage() {
-        String cachedUrl = userDataManager.getProfileImageUrl();
-        if (!TextUtils.isEmpty(cachedUrl)) {
-            Glide.with(this).load(cachedUrl).placeholder(R.drawable.ic_menu_profile).diskCacheStrategy(DiskCacheStrategy.ALL).into(ivProfileImage);
-        } else {
-            ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
-        }
-
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user == null) return;
-
-        db.collection(PROFILE_COLLECTION).document(user.getUid()).get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
-                        String imageUrl = documentSnapshot.getString("profileImageUrl");
-                        userDataManager.setProfileImageUrl(imageUrl);
-                        if (imageUrl != null && !imageUrl.isEmpty()) {
-                            Glide.with(this).load(imageUrl).placeholder(R.drawable.ic_menu_profile).diskCacheStrategy(DiskCacheStrategy.ALL).into(ivProfileImage);
-                        }
-                    }
-                });
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        loadUserData();
-        MainActivity.attachVideoTo(this);
-    }
-
-    private void loadUserData() {
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user != null) {
-            loadProfileImage();
-            displayUserData();
-        }
-    }
-
-    private void displayUserData() {
-        FirebaseUser user = mAuth.getCurrentUser();
-
-        String email = userDataManager.getEmail();
-        if (TextUtils.isEmpty(email) && user != null) {
-            email = user.getEmail();
-            userDataManager.setEmail(email);
-        }
-        tvProfileEmail.setText(email != null ? email : "Нет Email");
-
-        String fNameCache = userDataManager.getFirstName();
-        if ("Nil".equals(fNameCache)) fNameCache = "";
-
-        String lNameCache = userDataManager.getLastName();
-        if ("Nil".equals(lNameCache)) lNameCache = "";
-
-        etProfileUsername.setText(userDataManager.getUsername());
-        etProfileFirstName.setText(fNameCache);
-        etProfileLastName.setText(lNameCache);
-        etProfileAge.setText(userDataManager.getAge());
-
-        String gender = userDataManager.getGender();
-        tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
-
-        if (!TextUtils.isEmpty(fNameCache)) {
-            tvProfileName.setText(fNameCache);
-        } else if (!TextUtils.isEmpty(userDataManager.getUsername())) {
-            tvProfileName.setText(userDataManager.getUsername());
-        } else {
-            tvProfileName.setText("Пользователь");
-        }
-
-        if (user != null) {
-            db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
-                if (userDoc.exists()) {
-                    String uName = userDoc.getString("username");
-                    userDataManager.setUsername(uName);
-                    etProfileUsername.setText(uName);
-                    if (tvProfileName.getText().toString().equals("Пользователь") && !TextUtils.isEmpty(uName)) {
-                        tvProfileName.setText(uName);
-                    }
-                }
-
-                db.collection(PROFILE_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
-                    if (additionalInfoDoc.exists()) {
-                        String fName = additionalInfoDoc.getString("firstName");
-                        if ("Nil".equals(fName)) fName = "";
-
-                        String lName = additionalInfoDoc.getString("lastName");
-                        if ("Nil".equals(lName)) lName = "";
-
-                        String ageVal = additionalInfoDoc.getString("age");
-                        String genderVal = additionalInfoDoc.getString("gender");
-
-                        userDataManager.setFirstName(fName);
-                        userDataManager.setLastName(lName);
-                        userDataManager.setAge(ageVal);
-                        userDataManager.setGender(genderVal);
-
-                        etProfileFirstName.setText(fName);
-                        etProfileLastName.setText(lName);
-                        etProfileAge.setText(ageVal);
-                        tvProfileGender.setText(TextUtils.isEmpty(genderVal) ? "Не указано" : genderVal);
-
-                        if (!TextUtils.isEmpty(fName)) {
-                            tvProfileName.setText(fName);
-                        }
-                    }
-                });
-            });
-        }
-    }
-
-    private void saveProfileChanges() {
-        final FirebaseUser user = mAuth.getCurrentUser();
-        if (user == null) return;
-
-        final String newUsername = etProfileUsername.getText().toString().trim();
-        final String firstName = etProfileFirstName.getText().toString().trim();
-        final String lastName = etProfileLastName.getText().toString().trim();
-        final String age = etProfileAge.getText().toString().trim();
-        String gender = tvProfileGender.getText().toString().trim();
-        if (gender.equals("Не указано")) gender = "";
-        final String finalGender = gender;
-
-        if (!TextUtils.isEmpty(newUsername)) {
-            db.collection("Users").document(user.getUid()).update("username", newUsername);
-        }
-
-        final DocumentReference profileDocRef = db.collection(PROFILE_COLLECTION).document(user.getUid());
-        final DocumentReference counterDocRef = db.collection(COUNTERS_COLLECTION).document(PROFILE_COUNTER_DOC);
-
-        db.runTransaction((Transaction.Function<Void>) transaction -> {
-            DocumentSnapshot counterSnap = transaction.get(counterDocRef);
-            DocumentSnapshot profileSnap = transaction.get(profileDocRef);
-
-            Map<String, Object> additionalInfo = new HashMap<>();
-            additionalInfo.put("firstName", firstName);
-            additionalInfo.put("lastName", lastName);
-            additionalInfo.put("age", age);
-            additionalInfo.put("gender", finalGender);
-            additionalInfo.put("email", user.getEmail());
-
-            if (!profileSnap.contains("profile_id")) {
-                Long lastId = counterSnap.getLong("last_id");
-                if (lastId == null) {
-                    throw new FirebaseFirestoreException("Документ-счетчик не найден!", FirebaseFirestoreException.Code.ABORTED);
-                }
-                long newProfileId = lastId + 1;
-                additionalInfo.put("profile_id", newProfileId);
-                transaction.update(counterDocRef, "last_id", newProfileId);
-            }
-
-            transaction.set(profileDocRef, additionalInfo, SetOptions.merge());
-            return null;
-        }).addOnSuccessListener(aVoid -> {
-            userDataManager.setUsername(newUsername);
-            userDataManager.setFirstName(firstName);
-            userDataManager.setLastName(lastName);
-            userDataManager.setAge(age);
-            userDataManager.setGender(finalGender);
-
-            displayUserData();
-            Toast.makeText(ProfileActivity.this, "Сохранено", Toast.LENGTH_SHORT).show();
-        }).addOnFailureListener(e -> {
-            Toast.makeText(ProfileActivity.this, "Ошибка сохранения", Toast.LENGTH_SHORT).show();
-        });
     }
 
     private void setFieldsEditable(boolean editable) {
@@ -406,8 +417,11 @@ public class ProfileActivity extends BaseActivity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Выберите пол");
         builder.setItems(items, (dialog, which) -> {
-            if (which == 2) tvProfileGender.setText("Не указано");
-            else tvProfileGender.setText(items[which]);
+            if (which == 2) {
+                tvProfileGender.setText("Не указано");
+            } else {
+                tvProfileGender.setText(items[which]);
+            }
         });
         builder.show();
     }
@@ -443,7 +457,11 @@ public class ProfileActivity extends BaseActivity {
         if (id == R.id.action_edit) {
             isEditMode = !isEditMode;
             setFieldsEditable(isEditMode);
-            if (!isEditMode) saveProfileChanges();
+            if (!isEditMode) {
+                saveProfileChanges();
+            } else {
+                Toast.makeText(this, "Режим редактирования", Toast.LENGTH_SHORT).show();
+            }
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -466,7 +484,7 @@ public class ProfileActivity extends BaseActivity {
                 logoutUser();
                 return true;
             }
-            if (id == R.id.option_clear_profile) {
+            if (id == R.id.option_logout) { // Если в меню есть очистка
                 clearUserProfileData();
                 return true;
             }
@@ -531,9 +549,12 @@ public class ProfileActivity extends BaseActivity {
 
     private void saveImageToGallery() {
         Drawable drawable = ivProfileImage.getDrawable();
-        if (drawable == null || drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() == null) return;
+        if (drawable == null || drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() == null) {
+            Toast.makeText(this, "Изображение еще не загружено", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-        Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
+        Bitmap bitmap = getBitmapFromDrawable(drawable);
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, "profile_image_" + System.currentTimeMillis() + ".jpg");
         values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
@@ -544,14 +565,33 @@ public class ProfileActivity extends BaseActivity {
         Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
         if (uri != null) {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                if (out != null) bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
-                Toast.makeText(this, "Фото сохранено", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {}
+                if (out != null) {
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
+                    Toast.makeText(this, "Фото сохранено в галерею", Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Ошибка сохранения: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 values.clear();
                 values.put(MediaStore.Images.Media.IS_PENDING, 0);
                 getContentResolver().update(uri, values, null, null);
             }
         }
+    }
+
+    private Bitmap getBitmapFromDrawable(@NonNull Drawable drawable) {
+        if (drawable instanceof BitmapDrawable) {
+            return ((BitmapDrawable) drawable).getBitmap();
+        }
+        int width = !drawable.getBounds().isEmpty() ? drawable.getBounds().width() : drawable.getIntrinsicWidth();
+        int height = !drawable.getBounds().isEmpty() ? drawable.getBounds().height() : drawable.getIntrinsicHeight();
+        if (width <= 0) width = 1;
+        if (height <= 0) height = 1;
+        final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+        drawable.draw(canvas);
+        return bitmap;
     }
 }
