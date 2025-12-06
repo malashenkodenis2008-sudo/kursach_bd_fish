@@ -21,7 +21,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-// import androidx.appcompat.app.AppCompatActivity; // Удалено
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.Preview;
@@ -64,17 +64,14 @@ public class SmartCameraActivity extends BaseActivity {
     private ImageButton closeResultButton;
     private Button addToCollectionButton;
 
-
     private ProcessCameraProvider cameraProvider;
     private Camera camera;
     private boolean isFlashEnabled = false;
     private int lensFacing = CameraSelector.LENS_FACING_BACK;
 
-
     private FishIdentifier fishIdentifier;
     private ExecutorService executorService;
     private Bitmap lastCapturedBitmap;
-
 
     private final ActivityResultLauncher<String> galleryLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -130,7 +127,7 @@ public class SmartCameraActivity extends BaseActivity {
         }
     }
 
-
+    // --- КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: СОХРАНЕНИЕ ВО ВРЕМЕННЫЙ ФАЙЛ И ПЕРЕДАЧА URI ---
     private void setupAddToCollectionButton() {
         addToCollectionButton.setOnClickListener(v -> {
             String fishType = resultTextView.getText().toString();
@@ -145,9 +142,8 @@ public class SmartCameraActivity extends BaseActivity {
                     startActivity(intent);
                     resultOverlay.setVisibility(View.GONE);
                 } else {
-                    Toast.makeText(this, "Не удалось передать фото", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Не удалось обработать фото", Toast.LENGTH_SHORT).show();
                 }
-
             } else {
                 Toast.makeText(this, "Нельзя добавить неопределенный вид", Toast.LENGTH_SHORT).show();
             }
@@ -156,6 +152,7 @@ public class SmartCameraActivity extends BaseActivity {
 
     private Uri saveBitmapToCache(Bitmap bitmap) {
         try {
+            // Сохраняем во временную папку
             File cachePath = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "temp_images");
             cachePath.mkdirs();
 
@@ -168,7 +165,7 @@ public class SmartCameraActivity extends BaseActivity {
             stream.close();
 
             return FileProvider.getUriForFile(
-                    SmartCameraActivity.this,
+                    this,
                     getPackageName() + ".fileprovider",
                     imageFile
             );
@@ -177,10 +174,9 @@ public class SmartCameraActivity extends BaseActivity {
             return null;
         }
     }
+    // ---------------------------------------------------------------------
 
-    private void setupPhotosButton() {
-        photosButton.setOnClickListener(v -> galleryLauncher.launch("image/*"));
-    }
+    private void setupPhotosButton() { photosButton.setOnClickListener(v -> galleryLauncher.launch("image/*")); }
     private void processAndShowResult(Bitmap bitmap) {
         if (bitmap != null) {
             lastCapturedBitmap = bitmap;
@@ -200,14 +196,8 @@ public class SmartCameraActivity extends BaseActivity {
             processAndShowResult(bitmap);
         });
     }
-    private void setupCloseResultButton() {
-        closeResultButton.setOnClickListener(v -> resultOverlay.setVisibility(View.GONE));
-    }
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        executorService.shutdown();
-    }
+    private void setupCloseResultButton() { closeResultButton.setOnClickListener(v -> resultOverlay.setVisibility(View.GONE)); }
+    @Override protected void onDestroy() { super.onDestroy(); executorService.shutdown(); }
     private void setupFlashButton() {
         flashButton.setOnClickListener(v -> {
             if (camera != null && camera.getCameraInfo().hasFlashUnit()) {
@@ -225,9 +215,7 @@ public class SmartCameraActivity extends BaseActivity {
             bindPreview();
         });
     }
-    private void updateFlashIcon() {
-        flashButton.setImageResource(isFlashEnabled ? R.drawable.ic_flash_on : R.drawable.ic_flash_off);
-    }
+    private void updateFlashIcon() { flashButton.setImageResource(isFlashEnabled ? R.drawable.ic_flash_on : R.drawable.ic_flash_off); }
     private void setupWindowInsets() {
         View root = findViewById(R.id.camera_root_layout);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -241,9 +229,7 @@ public class SmartCameraActivity extends BaseActivity {
             return insets;
         });
     }
-    private boolean allPermissionsGranted() {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-    }
+    private boolean allPermissionsGranted() { return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
     private void startCamera() {
         ListenableFuture<ProcessCameraProvider> cameraProviderFuture = ProcessCameraProvider.getInstance(this);
         cameraProviderFuture.addListener(() -> {
@@ -274,16 +260,11 @@ public class SmartCameraActivity extends BaseActivity {
             }
         }
     }
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+    @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == CAMERA_PERMISSION_REQUEST_CODE) {
-            if (allPermissionsGranted()) {
-                startCamera();
-            } else {
-                Toast.makeText(this, "Для работы этой функции необходимо разрешение на использование камеры.", Toast.LENGTH_LONG).show();
-                finish();
-            }
+            if (allPermissionsGranted()) startCamera();
+            else { Toast.makeText(this, "Для работы камеры нужно разрешение.", Toast.LENGTH_LONG).show(); finish(); }
         }
     }
 }

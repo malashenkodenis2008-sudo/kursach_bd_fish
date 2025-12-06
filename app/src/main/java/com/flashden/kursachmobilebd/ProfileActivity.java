@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 import android.util.Log;
@@ -23,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -30,7 +32,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.canhub.cropper.CropImageContract;
@@ -45,9 +50,11 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Transaction;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
+import com.google.firebase.firestore.WriteBatch;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -60,7 +67,6 @@ public class ProfileActivity extends BaseActivity {
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
-    private StorageReference storageReference;
     private UserDataManager userDataManager;
 
     private ImageView ivProfileImage;
@@ -76,12 +82,15 @@ public class ProfileActivity extends BaseActivity {
                 if (result.isSuccessful()) {
                     Uri croppedUri = result.getUriContent();
                     if (croppedUri != null) {
-                        uploadImageToFirebase(croppedUri);
+                        saveProfileImageLocally(croppedUri);
                     }
                 } else {
                     Exception error = result.getError();
                     if (error != null) {
-                        Toast.makeText(this, "Ошибка обрезки: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                        // Игнорируем ошибку отмены пользователем
+                        if (error.getMessage() != null && !error.getMessage().contains("cancelled")) {
+                            Toast.makeText(this, "Ошибка: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
                     }
                 }
             });
@@ -89,11 +98,22 @@ public class ProfileActivity extends BaseActivity {
     private final ActivityResultLauncher<String[]> requestPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {});
 
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Настройка прозрачности системных баров
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
+        WindowInsetsControllerCompat windowInsetsController =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (windowInsetsController != null) {
+            windowInsetsController.setAppearanceLightStatusBars(false); // Белые иконки
+            windowInsetsController.setAppearanceLightNavigationBars(false);
+        }
+
         setContentView(R.layout.activity_profile);
 
         userDataManager = UserDataManager.getInstance();
@@ -113,7 +133,6 @@ public class ProfileActivity extends BaseActivity {
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
-        storageReference = FirebaseStorage.getInstance().getReference();
 
         ivProfileImage = findViewById(R.id.ivProfileImage);
         tvProfileName = findViewById(R.id.tvProfileName);
@@ -128,23 +147,55 @@ public class ProfileActivity extends BaseActivity {
         setFieldsEditable(false);
     }
 
-    private void uploadImageToFirebase(Uri imageUri) {
-        FirebaseUser user = mAuth.getCurrentUser();
-        if (user == null) return;
+    // === ИСПРАВЛЕННЫЙ МЕТОД ОТКРЫТИЯ ГАЛЕРЕИ (БЕЗ statusBarColor) ===
+    private void openGallery() {
+        CropImageOptions options = new CropImageOptions();
+        options.guidelines = CropImageView.Guidelines.ON;
+        options.cropShape = CropImageView.CropShape.OVAL;
+        options.aspectRatioX = 1;
+        options.aspectRatioY = 1;
+        options.fixAspectRatio = true;
+        options.activityTitle = "Редактирование";
 
-        StorageReference fileRef = storageReference.child("profile_images").child(user.getUid() + ".jpg");
+        // Цвет фона (Темно-серый #2E3341)
+        int darkGray = Color.rgb(46, 51, 65);
+        options.backgroundColor = darkGray;
+        options.toolbarColor = darkGray; // Библиотека возьмет цвет статус-бара отсюда
 
-        Toast.makeText(this, "Загрузка фото...", Toast.LENGTH_SHORT).show();
-        fileRef.putFile(imageUri)
-                .addOnSuccessListener(taskSnapshot -> {
-                    fileRef.getDownloadUrl().addOnSuccessListener(uri -> {
-                        String imageUrl = uri.toString();
-                        saveImageUrlToFirestore(imageUrl);
-                    });
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Ошибка загрузки фото", Toast.LENGTH_SHORT).show();
-                });
+        // Белые иконки и текст
+        options.activityMenuIconColor = Color.WHITE;
+        options.toolbarTitleColor = Color.WHITE;
+        options.toolbarBackButtonColor = Color.WHITE;
+        options.activityMenuTextColor = Color.WHITE;
+
+        CropImageContractOptions contractOptions = new CropImageContractOptions(null, options);
+        cropImageLauncher.launch(contractOptions);
+    }
+
+    private void saveProfileImageLocally(Uri sourceUri) {
+        try {
+            File directory = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+            if (directory != null && !directory.exists()) directory.mkdirs();
+
+            String fileName = "profile_" + mAuth.getUid() + "_" + System.currentTimeMillis() + ".jpg";
+            File destFile = new File(directory, fileName);
+
+            InputStream inputStream = getContentResolver().openInputStream(sourceUri);
+            OutputStream outputStream = new FileOutputStream(destFile);
+
+            byte[] buffer = new byte[1024];
+            int length;
+            while ((length = inputStream.read(buffer)) > 0) {
+                outputStream.write(buffer, 0, length);
+            }
+            outputStream.close();
+            inputStream.close();
+
+            String localUri = Uri.fromFile(destFile).toString();
+            saveImageUrlToFirestore(localUri);
+        } catch (Exception e) {
+            Toast.makeText(this, "Ошибка сохранения фото", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void saveImageUrlToFirestore(String url) {
@@ -166,11 +217,7 @@ public class ProfileActivity extends BaseActivity {
     private void loadProfileImage() {
         String cachedUrl = userDataManager.getProfileImageUrl();
         if (!TextUtils.isEmpty(cachedUrl)) {
-            Glide.with(this)
-                    .load(cachedUrl)
-                    .placeholder(R.drawable.ic_menu_profile)
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .into(ivProfileImage);
+            Glide.with(this).load(cachedUrl).placeholder(R.drawable.ic_menu_profile).diskCacheStrategy(DiskCacheStrategy.ALL).into(ivProfileImage);
         } else {
             ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
         }
@@ -215,7 +262,6 @@ public class ProfileActivity extends BaseActivity {
         }
         tvProfileEmail.setText(email != null ? email : "Нет Email");
 
-
         String fNameCache = userDataManager.getFirstName();
         if ("Nil".equals(fNameCache)) fNameCache = "";
 
@@ -229,7 +275,6 @@ public class ProfileActivity extends BaseActivity {
 
         String gender = userDataManager.getGender();
         tvProfileGender.setText(TextUtils.isEmpty(gender) ? "Не указано" : gender);
-
 
         if (!TextUtils.isEmpty(fNameCache)) {
             tvProfileName.setText(fNameCache);
@@ -253,7 +298,6 @@ public class ProfileActivity extends BaseActivity {
                 db.collection(PROFILE_COLLECTION).document(user.getUid()).get().addOnSuccessListener(additionalInfoDoc -> {
                     if (additionalInfoDoc.exists()) {
                         String fName = additionalInfoDoc.getString("firstName");
-                        // ФИЛЬТР NIL
                         if ("Nil".equals(fName)) fName = "";
 
                         String lName = additionalInfoDoc.getString("lastName");
@@ -290,9 +334,7 @@ public class ProfileActivity extends BaseActivity {
         final String lastName = etProfileLastName.getText().toString().trim();
         final String age = etProfileAge.getText().toString().trim();
         String gender = tvProfileGender.getText().toString().trim();
-        if (gender.equals("Не указано")) {
-            gender = "";
-        }
+        if (gender.equals("Не указано")) gender = "";
         final String finalGender = gender;
 
         if (!TextUtils.isEmpty(newUsername)) {
@@ -335,7 +377,7 @@ public class ProfileActivity extends BaseActivity {
             displayUserData();
             Toast.makeText(ProfileActivity.this, "Сохранено", Toast.LENGTH_SHORT).show();
         }).addOnFailureListener(e -> {
-            Toast.makeText(ProfileActivity.this, "Ошибка сохранения данных.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ProfileActivity.this, "Ошибка сохранения", Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -364,30 +406,10 @@ public class ProfileActivity extends BaseActivity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Выберите пол");
         builder.setItems(items, (dialog, which) -> {
-            if (which == 2) {
-                tvProfileGender.setText("Не указано");
-            } else {
-                tvProfileGender.setText(items[which]);
-            }
+            if (which == 2) tvProfileGender.setText("Не указано");
+            else tvProfileGender.setText(items[which]);
         });
         builder.show();
-    }
-
-    private void openGallery() {
-        CropImageOptions options = new CropImageOptions();
-        options.guidelines = CropImageView.Guidelines.ON;
-        options.cropShape = CropImageView.CropShape.OVAL;
-        options.aspectRatioX = 1;
-        options.aspectRatioY = 1;
-        options.fixAspectRatio = true;
-        options.activityTitle = "Редактирование";
-        options.activityMenuTextColor = Color.WHITE;
-        options.toolbarBackButtonColor = Color.WHITE;
-        options.backgroundColor = Color.parseColor("#2E3341");
-        options.toolbarColor = Color.parseColor("#2E3341");
-        options.toolbarTitleColor = Color.WHITE;
-        CropImageContractOptions contractOptions = new CropImageContractOptions(null, options);
-        cropImageLauncher.launch(contractOptions);
     }
 
     @Override
@@ -421,11 +443,7 @@ public class ProfileActivity extends BaseActivity {
         if (id == R.id.action_edit) {
             isEditMode = !isEditMode;
             setFieldsEditable(isEditMode);
-            if (!isEditMode) {
-                saveProfileChanges();
-            } else {
-                Toast.makeText(this, "Режим редактирования", Toast.LENGTH_SHORT).show();
-            }
+            if (!isEditMode) saveProfileChanges();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -448,13 +466,16 @@ public class ProfileActivity extends BaseActivity {
                 logoutUser();
                 return true;
             }
+            if (id == R.id.option_clear_profile) {
+                clearUserProfileData();
+                return true;
+            }
             return false;
         });
         popup.show();
     }
 
     private void logoutUser() {
-
         userDataManager.clearData();
         MainActivity.resetVideoBackground();
         mAuth.signOut();
@@ -462,6 +483,38 @@ public class ProfileActivity extends BaseActivity {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private void clearUserProfileData() {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) return;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Очистить профиль")
+                .setMessage("Вы уверены? Это удалит имя, фамилию и другие данные.")
+                .setPositiveButton("Да", (dialog, which) -> {
+                    WriteBatch batch = db.batch();
+                    DocumentReference infoRef = db.collection(PROFILE_COLLECTION).document(user.getUid());
+
+                    Map<String, Object> clearData = new HashMap<>();
+                    clearData.put("firstName", "Nil");
+                    clearData.put("lastName", "Nil");
+                    clearData.put("age", null);
+                    clearData.put("gender", null);
+
+                    batch.set(infoRef, clearData, SetOptions.merge());
+
+                    batch.commit().addOnSuccessListener(aVoid -> {
+                        Toast.makeText(this, "Данные профиля очищены", Toast.LENGTH_SHORT).show();
+                        userDataManager.setFirstName("Nil");
+                        userDataManager.setLastName("Nil");
+                        userDataManager.setAge("");
+                        userDataManager.setGender("");
+                        displayUserData();
+                    });
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
     }
 
     private void checkPermissionAndSaveImage() {
@@ -478,12 +531,9 @@ public class ProfileActivity extends BaseActivity {
 
     private void saveImageToGallery() {
         Drawable drawable = ivProfileImage.getDrawable();
-        if (drawable == null || drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() == null) {
-            Toast.makeText(this, "Изображение еще не загружено", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (drawable == null || drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() == null) return;
 
-        Bitmap bitmap = getBitmapFromDrawable(drawable);
+        Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, "profile_image_" + System.currentTimeMillis() + ".jpg");
         values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
@@ -494,34 +544,14 @@ public class ProfileActivity extends BaseActivity {
         Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
         if (uri != null) {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                if (out != null) {
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
-                    Toast.makeText(this, "Фото сохранено в галерею", Toast.LENGTH_SHORT).show();
-                }
-            } catch (Exception e) {
-                Toast.makeText(this, "Ошибка сохранения: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                Log.e("SaveImageError", "Could not save bitmap.", e);
-            }
+                if (out != null) bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
+                Toast.makeText(this, "Фото сохранено", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {}
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 values.clear();
                 values.put(MediaStore.Images.Media.IS_PENDING, 0);
                 getContentResolver().update(uri, values, null, null);
             }
         }
-    }
-
-    private Bitmap getBitmapFromDrawable(@NonNull Drawable drawable) {
-        if (drawable instanceof BitmapDrawable) {
-            return ((BitmapDrawable) drawable).getBitmap();
-        }
-        int width = !drawable.getBounds().isEmpty() ? drawable.getBounds().width() : drawable.getIntrinsicWidth();
-        int height = !drawable.getBounds().isEmpty() ? drawable.getBounds().height() : drawable.getIntrinsicHeight();
-        if (width <= 0) width = 1;
-        if (height <= 0) height = 1;
-        final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
-        drawable.draw(canvas);
-        return bitmap;
     }
 }

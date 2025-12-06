@@ -6,11 +6,16 @@
         android:icon="@drawable/ic_menu_add_photo"
         android:title="Выбрать фотографию" />
 
-
     <item
         android:id="@+id/option_save_to_gallery"
         android:icon="@drawable/ic_menu_save"
         android:title="Сохранить в галерею" />
+
+    <!-- ВОТ ЭТОТ ПУНКТ БЫЛ ПРОПУЩЕН -->
+    <item
+        android:id="@+id/option_clear_profile"
+        android:icon="@android:drawable/ic_menu_delete"
+        android:title="Очистить профиль" />
 
     <item
         android:id="@+id/option_logout"
