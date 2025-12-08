@@ -21,7 +21,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.Preview;
@@ -122,12 +121,10 @@ public class SmartCameraActivity extends BaseActivity {
         if (allPermissionsGranted()) {
             startCamera();
         } else {
-            ActivityCompat.requestPermissions(
-                    this, new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST_CODE);
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST_CODE);
         }
     }
 
-    // --- КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: СОХРАНЕНИЕ ВО ВРЕМЕННЫЙ ФАЙЛ И ПЕРЕДАЧА URI ---
     private void setupAddToCollectionButton() {
         addToCollectionButton.setOnClickListener(v -> {
             String fishType = resultTextView.getText().toString();
@@ -152,7 +149,6 @@ public class SmartCameraActivity extends BaseActivity {
 
     private Uri saveBitmapToCache(Bitmap bitmap) {
         try {
-            // Сохраняем во временную папку
             File cachePath = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "temp_images");
             cachePath.mkdirs();
 
@@ -170,11 +166,9 @@ public class SmartCameraActivity extends BaseActivity {
                     imageFile
             );
         } catch (IOException e) {
-            Log.e(TAG, "Ошибка сохранения временного файла", e);
             return null;
         }
     }
-    // ---------------------------------------------------------------------
 
     private void setupPhotosButton() { photosButton.setOnClickListener(v -> galleryLauncher.launch("image/*")); }
     private void processAndShowResult(Bitmap bitmap) {

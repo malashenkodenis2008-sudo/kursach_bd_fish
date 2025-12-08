@@ -104,7 +104,7 @@ public class ProfileActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_profile);
 
-        // Инициализация UserDataManager
+
         userDataManager = UserDataManager.getInstance();
         userDataManager.init(this);
 
@@ -115,7 +115,7 @@ public class ProfileActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("");
         }
 
-        // Красим иконку "Назад" в белый
+
         Drawable navIcon = toolbar.getNavigationIcon();
         if (navIcon != null) {
             DrawableCompat.setTint(navIcon, Color.WHITE);
@@ -126,7 +126,7 @@ public class ProfileActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
         storageReference = FirebaseStorage.getInstance().getReference();
 
-        // Инициализация View
+
         ivProfileImage = findViewById(R.id.ivProfileImage);
         tvProfileName = findViewById(R.id.tvProfileName);
         tvProfileEmail = findViewById(R.id.tvProfileEmail);
@@ -144,6 +144,7 @@ public class ProfileActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         loadUserData();
+
         if (MainActivity.videoBackground != null && !MainActivity.videoBackground.isPlaying()) {
             MainActivity.videoBackground.start();
         }
@@ -158,6 +159,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void loadProfileImage() {
+
         String cachedUrl = userDataManager.getProfileImageUrl();
 
         if (!TextUtils.isEmpty(cachedUrl)) {
@@ -170,6 +172,7 @@ public class ProfileActivity extends AppCompatActivity {
             ivProfileImage.setImageResource(R.drawable.ic_menu_profile);
         }
 
+
         FirebaseUser user = mAuth.getCurrentUser();
         if (user == null) return;
 
@@ -177,6 +180,7 @@ public class ProfileActivity extends AppCompatActivity {
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists() && documentSnapshot.contains("profileImageUrl")) {
                         String imageUrl = documentSnapshot.getString("profileImageUrl");
+
 
                         userDataManager.setProfileImageUrl(imageUrl);
 
@@ -199,6 +203,7 @@ public class ProfileActivity extends AppCompatActivity {
             userDataManager.setEmail(email);
         }
 
+        // --- ИСПОЛЬЗУЕМ ГЕТТЕРЫ UserDataManager ---
         etProfileUsername.setText(userDataManager.getUsername());
         etProfileFirstName.setText(userDataManager.getFirstName());
         etProfileLastName.setText(userDataManager.getLastName());
@@ -210,6 +215,7 @@ public class ProfileActivity extends AppCompatActivity {
         String fName = userDataManager.getFirstName();
         String uName = userDataManager.getUsername();
 
+        // Устанавливаем имя в заголовке
         if (!TextUtils.isEmpty(fName) && !"Nil".equals(fName)) {
             tvProfileName.setText(fName);
         } else if (!TextUtils.isEmpty(uName)) {
@@ -218,11 +224,12 @@ public class ProfileActivity extends AppCompatActivity {
             tvProfileName.setText("Пользователь");
         }
 
+        // Обновляем данные из Firestore
         if (user != null) {
             db.collection("Users").document(user.getUid()).get().addOnSuccessListener(userDoc -> {
                 if (userDoc.exists()) {
                     String fetchedUsername = userDoc.getString("username");
-                    userDataManager.setUsername(fetchedUsername);
+                    userDataManager.setUsername(fetchedUsername); // Сеттер
                     etProfileUsername.setText(fetchedUsername);
 
                     if (tvProfileName.getText().toString().equals("Пользователь") && !TextUtils.isEmpty(fetchedUsername)) {
@@ -241,11 +248,13 @@ public class ProfileActivity extends AppCompatActivity {
                         String ageDb = additionalInfoDoc.getString("age");
                         String genderDb = additionalInfoDoc.getString("gender");
 
+                        // Сохраняем в SharedPreferences через сеттеры
                         userDataManager.setFirstName(fNameDb);
                         userDataManager.setLastName(lNameDb);
                         userDataManager.setAge(ageDb);
                         userDataManager.setGender(genderDb);
 
+                        // Обновляем UI
                         etProfileFirstName.setText(fNameDb);
                         etProfileLastName.setText(lNameDb);
                         etProfileAge.setText(ageDb);
@@ -272,10 +281,12 @@ public class ProfileActivity extends AppCompatActivity {
         if (gender.equals("Не указано")) gender = "";
         final String finalGender = gender;
 
+        // 1. Сохраняем username
         if (!TextUtils.isEmpty(newUsername)) {
             db.collection("Users").document(user.getUid()).update("username", newUsername);
         }
 
+        // 2. Сохраняем остальные данные
         final DocumentReference profileDocRef = db.collection(PROFILE_COLLECTION).document(user.getUid());
         final DocumentReference counterDocRef = db.collection(COUNTERS_COLLECTION).document(PROFILE_COUNTER_DOC);
 
@@ -303,6 +314,7 @@ public class ProfileActivity extends AppCompatActivity {
             transaction.set(profileDocRef, additionalInfo, SetOptions.merge());
             return null;
         }).addOnSuccessListener(aVoid -> {
+            // Сохраняем в UserDataManager (сеттеры)
             userDataManager.setUsername(newUsername);
             userDataManager.setFirstName(firstName);
             userDataManager.setLastName(lastName);
@@ -316,7 +328,7 @@ public class ProfileActivity extends AppCompatActivity {
         });
     }
 
-    // --- Настройка редактора ---
+    // --- Настройка редактора (ИСПРАВЛЕНИЕ ЦВЕТОВ) ---
     private void openGallery() {
         CropImageOptions options = new CropImageOptions();
         options.guidelines = CropImageView.Guidelines.ON;
@@ -326,22 +338,20 @@ public class ProfileActivity extends AppCompatActivity {
         options.fixAspectRatio = true;
         options.activityTitle = "Редактирование";
 
-        // === ИСПРАВЛЕНИЕ: Цвета интерфейса ===
+        // === ИСПРАВЛЕНИЕ БЕЛОГО ТЕКСТА НА БЕЛОМ ФОНЕ ===
 
-        // 1. Фон делаем темным
+        // 1. Фон редактора темный (чтобы фото выделялось)
         options.backgroundColor = Color.parseColor("#2E3341");
 
-        // 2. Тулбар (верхняя полоса) делаем белым
+        // 2. Тулбар делаем БЕЛЫМ
         options.toolbarColor = Color.WHITE;
         options.toolbarTitleColor = Color.BLACK;       // Заголовок черный
         options.toolbarBackButtonColor = Color.BLACK;  // Стрелка назад черная
 
-        // 3. Текст и иконки меню (например, "Отразить") делаем ЧЕРНЫМИ
+        // 3. ВАЖНО: Делаем текст меню и иконки ЧЕРНЫМИ.
+        // Это решит вашу проблему, так как меню "Отразить" использует эти цвета.
         options.activityMenuTextColor = Color.BLACK;
         options.activityMenuIconColor = Color.BLACK;
-
-        // (Строка с statusBarColor УДАЛЕНА, так как её нет в вашей версии библиотеки)
-        // Библиотека должна автоматически подхватить цвет тулбара для статус-бара.
 
         CropImageContractOptions contractOptions = new CropImageContractOptions(null, options);
         cropImageLauncher.launch(contractOptions);
@@ -383,7 +393,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         docRef.set(data, SetOptions.merge())
                 .addOnSuccessListener(aVoid -> {
-                    userDataManager.setProfileImageUrl(url);
+                    userDataManager.setProfileImageUrl(url); // Сеттер
                     Toast.makeText(ProfileActivity.this, "Фото профиля обновлено", Toast.LENGTH_SHORT).show();
                     Glide.with(ProfileActivity.this)
                             .load(url)
@@ -484,7 +494,7 @@ public class ProfileActivity extends AppCompatActivity {
                 logoutUser();
                 return true;
             }
-            if (id == R.id.option_logout) { // Если в меню есть очистка
+            if (id == R.id.option_logout) {
                 clearUserProfileData();
                 return true;
             }
@@ -524,6 +534,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                     batch.commit().addOnSuccessListener(aVoid -> {
                         Toast.makeText(this, "Данные профиля очищены", Toast.LENGTH_SHORT).show();
+
                         userDataManager.setFirstName("Nil");
                         userDataManager.setLastName("Nil");
                         userDataManager.setAge("");
